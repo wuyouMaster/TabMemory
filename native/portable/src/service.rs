@@ -158,6 +158,9 @@ impl Monitor {
 }
 
 fn respond(mut stream: TcpStream, token: &str, monitor: &Mutex<Monitor>) -> io::Result<()> {
+    // Winsock can inherit nonblocking mode from the polling listener. Each
+    // connection runs on its own worker and waits for both handshake messages.
+    stream.set_nonblocking(false)?;
     stream.set_read_timeout(Some(Duration::from_secs(2)))?;
     stream.set_write_timeout(Some(Duration::from_secs(2)))?;
     let hello = read_json(&stream, 256)?;
@@ -296,6 +299,8 @@ pub fn self_test() -> io::Result<()> {
     let path = temp.path().to_owned();
     let client = thread::spawn(move || query(&path));
     let (stream, _) = listener.tcp.accept()?;
+    // Exercise the socket mode seen on Windows, including on Unix test hosts.
+    stream.set_nonblocking(true)?;
     respond(stream, &listener.token, &monitor)?;
     let result = client
         .join()
