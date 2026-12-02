@@ -1,0 +1,32 @@
+{
+  "manifest_version": 3,
+  "name": "TabMemory · Chrome 标签页内存",
+  "description": "将 Chrome 标签页与本机渲染进程关联，在桌面悬浮窗中查看内存变化。",
+  "version": "0.1.2",
+  "icons": {
+    "16": "icon-16.png",
+    "32": "icon-32.png",
+    "48": "icon-48.png",
+    "128": "icon-128.png"
+  },
+  "minimum_chrome_version": "120",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAwPzBoe8vbcmXJ9FlctFV/8sSisXHDF2Vyxy1q4O2IulW+2yIrxkxPMh7yMPw+efXg5aIMX/GZGP7ON738ziOjzmp0/8E/B5b+e/yd5SVBi1X5PzZyNyf0jerUlDicnlr+egE4rDvpeEWrvfZLHJ0PsvGBfNDCn1weN8B6pIIjV89s7xYdsgC0sBhl3kN994FdyTMa001rmIvdo23hK9PrieUG82d7L2x1Nl7dLe43/kngiuYMGyd9jjuQGkbUk8fQwgq1qFEtUfoTZRlCHX+SA1gmkIfz5rVLpp1SbQpSRtYco1OapN4ZtpZfLzJK0zT29IsmNrNY9GMAoKz4/5E2wIDAQAB",
+  "permissions": [
+    "tabs",
+    "webNavigation",
+    "nativeMessaging",
+    "storage",
+    "alarms"
+  ],
+  "incognito": "not_allowed",
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_title": "TabMemory",
+    "default_icon": {
+      "16": "icon-16.png",
+      "32": "icon-32.png"
+    }
+  }
+}

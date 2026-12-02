@@ -1,0 +1,6 @@
+{
+  "identifier": "monitor-window",
+  "description": "Local monitor panel and dragging its title bar",
+  "windows": ["main"],
+  "permissions": ["core:default","core:window:allow-start-dragging"]
+}

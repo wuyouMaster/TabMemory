@@ -1,0 +1,159 @@
+name: Windows and Linux CI
+
+on: [push, pull_request, workflow_dispatch]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desktop-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  linux:
+    name: Ubuntu 24.04 ${{ matrix.arch }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-24.04
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install native build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential pkg-config dpkg-dev libwebkit2gtk-4.1-dev \
+            libayatana-appindicator3-dev librsvg2-dev libssl-dev libxdo-dev xvfb xauth xdotool dbus-x11
+
+      - name: Build and install the Debian package
+        env:
+          DEB_ARCH: ${{ matrix.arch }}
+        run: |
+          bash scripts/build-linux.sh
+          package="build/TabMemory-Linux-$DEB_ARCH.deb"
+          test "$(dpkg-deb -f "$package" Architecture)" = "$DEB_ARCH"
+          sudo apt-get install -y "./$package"
+          test -x /opt/tabmemory/tab-memory
+          test -x /opt/tabmemory/bin/tabmemory-bridge
+          /opt/tabmemory/bin/tabmemory-collector --self-test
+          test -f /opt/tabmemory/extension/manifest.json
+          test -f /usr/share/applications/tabmemory.desktop
+
+      - name: Check the installed app and Chrome integration
+        run: |
+          export PLAYWRIGHT_CORE_PATH="$RUNNER_TEMP/tabmemory-qa/node_modules/playwright-core"
+          export PLAYWRIGHT_BROWSERS_PATH="$RUNNER_TEMP/tabmemory-browsers"
+          npm install --prefix "$RUNNER_TEMP/tabmemory-qa" --no-save --package-lock=false playwright-core@1.62.1
+          node "$PLAYWRIGHT_CORE_PATH/cli.js" install --with-deps --no-shell chromium
+          dbus-run-session -- xvfb-run -a bash -euo pipefail <<'SMOKE'
+          /opt/tabmemory/tab-memory &
+          desktop_pid=$!
+          trap 'kill "$desktop_pid" 2>/dev/null || true' EXIT
+          host="${XDG_CONFIG_HOME:-$HOME/.config}/google-chrome/NativeMessagingHosts/local.tabmemory.monitor.json"
+          for i in {1..60}; do
+            kill -0 "$desktop_pid"
+            if [[ -f "$host" ]]; then break; fi
+            sleep 1
+          done
+          test -s "$host"
+          read -r screen_width screen_height < <(xdotool getdisplaygeometry)
+          positioned=false
+          for i in {1..40}; do
+            window="$(xdotool search --onlyvisible --name '^标签页内存$' | head -n 1 || true)"
+            if [[ -n "$window" ]] && xdotool getwindowgeometry --shell "$window" |
+              awk -F= -v w="$screen_width" -v h="$screen_height" '
+                { g[$1] = $2 }
+                END { exit !(g["WIDTH"] > 0 && g["HEIGHT"] > 0 && g["X"] >= 0 && g["Y"] >= 0 &&
+                        g["X"] + g["WIDTH"] <= w && g["Y"] + g["HEIGHT"] <= h) }'; then
+              positioned=true
+              break
+            fi
+            sleep 0.25
+          done
+          if [[ "$positioned" != true ]]; then
+            echo "The floating window did not fit inside the ${screen_width}x${screen_height} display" >&2
+            exit 1
+          fi
+          node scripts/smoke-chrome.mjs /opt/tabmemory
+          SMOKE
+
+      - name: Upload verified Debian package
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: build/TabMemory-Linux-${{ matrix.arch }}.deb
+          archive: false
+          if-no-files-found: error
+          retention-days: 14
+
+  windows:
+    name: Windows x86_64
+    runs-on: windows-2025
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Build and install for the current user
+        shell: pwsh
+        run: |
+          ./scripts/build-windows.ps1
+          $setup = Start-Process ./build/TabMemory-Windows-x86_64-setup.exe -ArgumentList '/VERYSILENT', '/NORESTART' -Wait -PassThru
+          if ($setup.ExitCode -ne 0) { throw "Installer exited with $($setup.ExitCode)" }
+          $installed = "$env:LOCALAPPDATA/Programs/TabMemory"
+          if (-not (Test-Path "$installed/bin/tabmemory-bridge.exe")) { throw 'Missing installed bridge' }
+          if (-not (Test-Path "$installed/extension/manifest.json")) { throw 'Missing installed extension' }
+          & "$installed/bin/tabmemory-collector.exe" --self-test
+
+      - name: Check the installed app and Chrome integration
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          $client = 'Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}'
+          $runtime = Get-ItemPropertyValue -Path "HKLM:\SOFTWARE\WOW6432Node\$client", "HKCU:\Software\$client" -Name pv -ErrorAction SilentlyContinue
+          if (-not ($runtime | Where-Object { $_ -and ([version]$_ -gt [version]'0.0.0.0') })) {
+            $bootstrapper = "$env:RUNNER_TEMP/MicrosoftEdgeWebview2Setup.exe"
+            Invoke-WebRequest 'https://go.microsoft.com/fwlink/p/?LinkId=2124703' -OutFile $bootstrapper
+            $signature = Get-AuthenticodeSignature $bootstrapper
+            if ($signature.Status -ne 'Valid' -or $signature.SignerCertificate.Subject -notmatch 'CN=Microsoft Corporation(,|$)') {
+              throw 'Unexpected WebView2 bootstrapper signature'
+            }
+            $runtimeSetup = Start-Process $bootstrapper -ArgumentList '/silent', '/install' -Wait -PassThru
+            if ($runtimeSetup.ExitCode -ne 0) { throw "WebView2 installer exited with $($runtimeSetup.ExitCode)" }
+          }
+          $qa = "$env:RUNNER_TEMP/tabmemory-qa"
+          $env:PLAYWRIGHT_CORE_PATH = "$qa/node_modules/playwright-core"
+          $env:PLAYWRIGHT_BROWSERS_PATH = "$env:RUNNER_TEMP/tabmemory-browsers"
+          npm install --prefix $qa --no-save --package-lock=false playwright-core@1.62.1
+          node "$env:PLAYWRIGHT_CORE_PATH/cli.js" install --no-shell chromium
+          $installed = "$env:LOCALAPPDATA/Programs/TabMemory"
+          $desktop = Start-Process "$installed/TabMemory.exe" -PassThru
+          try {
+            $key = 'HKCU:\Software\Google\Chrome\NativeMessagingHosts\local.tabmemory.monitor'
+            for ($i = 0; $i -lt 60; $i++) {
+              if ($desktop.HasExited) { throw "Desktop exited with $($desktop.ExitCode)" }
+              if (Test-Path $key) { break }
+              Start-Sleep -Seconds 1
+            }
+            if (-not (Test-Path $key)) { throw 'Chrome host was not registered' }
+            node scripts/smoke-chrome.mjs $installed
+          } finally {
+            if (-not $desktop.HasExited) { $desktop.Kill() }
+          }
+
+      - name: Upload verified installer
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: build/TabMemory-Windows-x86_64-setup.exe
+          archive: false
+          if-no-files-found: error
+          retention-days: 14

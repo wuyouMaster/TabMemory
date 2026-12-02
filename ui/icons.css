@@ -1,0 +1,46 @@
+/* Keep the light bevel on the badge independent from the local sky brightness. */
+#app .mark {
+  --orbit-pulse: #f2fdff;
+  --emblem-cut: polygon(0 9px, 9px 0, 100% 0, 100% calc(100% - 9px), calc(100% - 9px) 100%, 0 100%);
+  position: relative;
+  isolation: isolate;
+  width: 43px;
+  height: 43px;
+  color: #85e7ff;
+  background: linear-gradient(137deg, #c8faff, #5c97c5 42%, #8b78d0 82%, #bcadfa);
+  border: 0;
+  border-radius: 0;
+  clip-path: var(--emblem-cut);
+  box-shadow: none;
+}
+#app .mark::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 1.3px;
+  clip-path: var(--emblem-cut);
+  background: linear-gradient(138deg, #274d69, #162949 51%, #33295c);
+}
+#app .mark svg { width: 36px; height: 36px; }
+#app.compact .mark { width: 35px; height: 35px; }
+#app.compact .mark svg { width: 30px; height: 30px; }
+
+/* Each silhouette is already two-tone. A repeated enclosing tile hides its shape. */
+#app .entry .kind-icon {
+  width: 24px;
+  height: 24px;
+  margin-top: 1px;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: none;
+}
+#app .entry .kind-icon svg { width: 22px; height: 22px; }
+#app .sample-display svg { width: 14px; height: 14px; }
+#app .icon-button svg { width: 15px; height: 15px; }
+#app .members-toggle svg { width: 9px; height: 9px; }
+
+@media (max-width: 360px) {
+  #app .entry .kind-icon { width: 19px; height: 21px; }
+  #app .entry .kind-icon svg { width: 18px; height: 18px; }
+}

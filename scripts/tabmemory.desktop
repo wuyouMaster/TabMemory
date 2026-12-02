@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=TabMemory
+Comment=Monitor the memory used by Chrome tabs
+Comment[zh_CN]=查看 Chrome 标签页的内存占用
+Exec=/opt/tabmemory/tab-memory
+Icon=tabmemory
+Terminal=false
+Categories=System;Monitor;

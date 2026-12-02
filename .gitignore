@@ -1,0 +1,5 @@
+/build/
+/src-tauri/target/
+/native/portable/target/
+/src-tauri/gen/
+.DS_Store
