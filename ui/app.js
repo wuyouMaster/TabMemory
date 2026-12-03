@@ -30,6 +30,7 @@
     try { localStorage.setItem('background-transparency', glassRange.value); } catch {}
   });
   const compactButton = $('#compact');
+  const orb = $('#orb');
   const sortButtons = [...document.querySelectorAll('[data-sort]')];
   const invoke = window.__TAURI__?.core?.invoke;
   const sizes = ['B', 'KB', 'MB', 'GB', 'TB'];
@@ -41,7 +42,7 @@
   let snapshot = { connected: false, rows: [], tabCount: 0, updatedAt: 0 };
   let sort = 'bytes';
   try { if (localStorage.getItem('memory-sort') === 'delta') sort = 'delta'; } catch {}
-  let compact = false;
+  let compact = true;
   let setupRequested = false;
   let settingsOpen = false;
   let settingsRequest = 0;
@@ -70,6 +71,7 @@
   }
 
   function notice(message, type = 'info') {
+    if (compact && type === 'alert') return;
     const el = $('#message');
     el.dataset.type = type;
     el.textContent = message;
@@ -407,39 +409,30 @@
     monitor.hidden = settingsOpen || showSetup || loading;
     $('#finish-setup').hidden = !snapshot.connected && !snapshot.rows.length;
     compactButton.setAttribute('aria-expanded', String(!compact));
-    compactButton.setAttribute('aria-label', compact ? '展开悬浮窗' : '收起悬浮窗');
-    compactButton.title = compactButton.getAttribute('aria-label');
-    compactButton.querySelector('use').setAttribute('href', compact ? '#expand' : '#collapse');
-    let title = 'TabMemory';
+    orb.setAttribute('aria-expanded', String(!compact));
     const measured = snapshot.rows.filter(isMeasuredTab);
     const overviewVisible = !compact && !monitor.hidden && measured.length > 0;
     $('#overview').hidden = !overviewVisible;
     app.dataset.overview = String(overviewVisible);
-    let subtitle = !compact && snapshot.connected ? status + ' · ' + snapshot.tabCount + ' 个标签页' : status;
-    let delta = '';
-    let compactRow = null;
-    if (compact && snapshot.connected) {
-      const increasing = measured.filter(row => isNumber(row.delta) && row.delta > 0);
-      const byGrowth = increasing.length > 0;
-      compactRow = byGrowth ? orderedRows(increasing, 'delta')[0] : orderedRows(measured, 'bytes')[0];
-      if (compactRow) {
-        title = compactRow.title || (compactRow.kind === 'shared' ? '共享进程' : '无标题');
-        const metric = byGrowth ? '增长最快 · 15 分钟增量' : '占用最高 · 当前占用';
-        subtitle = stale || readError ? status : metric;
-        delta = byGrowth ? formatDelta(compactRow.delta) : formatSize(compactRow.bytes).join(' ');
-      } else if (!stale && !readError) {
-        subtitle = '等待标签页读数';
-      }
-    }
-    $('.heading h1').textContent = title;
-    $('.heading h1').title = title;
-    $('#status-label').textContent = subtitle;
-    showDelta($('#compact-value'), delta);
-    $('#compact-value').hidden = !delta;
-    app.dataset.compactAlert = String(!!compactRow?.alert);
-    const miniTrend = $('#compact-trend');
-    miniTrend.toggleAttribute('hidden', !compactRow);
-    if (compactRow) drawTrend(miniTrend, compactRow.history);
+    $('.heading h1').textContent = 'TabMemory';
+    $('#status-label').textContent = snapshot.connected ? status + ' · ' + snapshot.tabCount + ' 个标签页' : status;
+    const total = measured.reduce((sum, row) => sum + row.bytes, 0);
+    const [amount, suffix] = measured.length ? formatSize(total) : ['—', ''];
+    const alerts = measured.filter(row => row.alert).length;
+    const state = readError || stale ? 'stale' : !snapshot.connected ? 'waiting' : alerts ? 'alert' : 'live';
+    orb.dataset.state = state;
+    $('#orb-value').textContent = amount;
+    $('#orb-unit').textContent = suffix;
+    const orbStatus = state === 'alert' ? '↑ ' + alerts + ' 项增长'
+      : state === 'stale' ? '待更新'
+      : state === 'waiting' ? (loading ? '连接中' : '待连接')
+      : measured.length ? '总占用' : '采样中';
+    $('#orb-status').textContent = orbStatus;
+    const reading = measured.length ? '已测标签页占用 ' + amount + ' ' + suffix + '。' : '';
+    const alertDescription = state === 'alert' ? alerts + ' 项内存持续增长。' : '';
+    const orbDescription = reading + status + '。' + alertDescription + '点击展开，拖动移动。';
+    orb.title = orbDescription;
+    orb.setAttribute('aria-label', orbDescription);
     const validTime = time && Number.isFinite(time.getTime());
     $('#sample-time').textContent = validTime ? '上次采样 ' + time.toLocaleTimeString('zh-CN', { hour12: false }) : '等待采样';
     if (!compact && !monitor.hidden) renderRows();
@@ -515,16 +508,40 @@
     if (event.key === 'Escape' && !menu.hidden) { event.preventDefault(); showMenu(false, true); }
     else if (event.key === 'Escape' && settingsOpen && !compact) { event.preventDefault(); closeSettings(); }
   });
-  compactButton.addEventListener('click', async () => {
-    if (changePending) return;
+  async function setCompact(next) {
+    if (changePending || compact === next) return;
     changePending = true;
-    const next = !compact;
     if (await runCommand('set_compact', { compact: next })) {
       compact = next;
       showMenu(false);
+      $('#message').hidden = true;
       render();
+      (compact ? orb : compactButton).focus({ preventScroll: true });
     }
     changePending = false;
+  }
+  compactButton.addEventListener('click', () => setCompact(true));
+  let dragOrigin = null;
+  let dragged = false;
+  orb.addEventListener('pointerdown', event => {
+    if (event.button !== 0 || !event.isPrimary) return;
+    dragged = false;
+    dragOrigin = { x: event.screenX, y: event.screenY };
+    orb.setPointerCapture(event.pointerId);
+  });
+  orb.addEventListener('pointermove', event => {
+    if (!dragOrigin || dragged) return;
+    if (Math.hypot(event.screenX - dragOrigin.x, event.screenY - dragOrigin.y) < 5) return;
+    dragged = true;
+    dragOrigin = null;
+    if (orb.hasPointerCapture(event.pointerId)) orb.releasePointerCapture(event.pointerId);
+    runCommand('drag_panel');
+  });
+  orb.addEventListener('pointerup', () => { dragOrigin = null; });
+  orb.addEventListener('pointercancel', () => { dragOrigin = null; dragged = true; });
+  window.addEventListener('blur', () => { dragOrigin = null; });
+  orb.addEventListener('click', event => {
+    if (!dragged || event.detail === 0) setCompact(false);
   });
   function openSetup() { settingsOpen = false; settingsRequest++; setupRequested = true; showMenu(false); render(); setup.querySelector('[data-command]').focus(); }
   $('#setup-menu').addEventListener('click', openSetup);

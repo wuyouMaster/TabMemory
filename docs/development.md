@@ -48,7 +48,7 @@ codesign --verify --strict --deep "$app"
 unzip -tq build/TabMemory-macOS.zip
 ```
 
-macOS 构建会从 `ui/index.html` 的 `#prism-mark` 生成应用图标、菜单栏单色模板、Windows 多尺寸 ICO 和 Chrome 扩展 PNG。Windows 与 Linux 打包时直接使用仓库中的图标。更新面板标志后，应在 macOS 运行一次构建，并提交生成的图标。若需保持工作目录原样，可在临时副本中构建，图标、应用和编译产物都会写入临时目录。
+macOS 构建会从 `ui/index.html` 的 `#prism-mark` 精灵球轮廓生成应用图标、菜单栏单色模板、Windows 多尺寸 ICO 和 Chrome 扩展 PNG。Windows 与 Linux 打包时直接使用仓库中的图标。更新面板标志后，应在 macOS 运行一次构建，并提交生成的图标。若需保持工作目录原样，可在临时副本中构建，图标、应用和编译产物都会写入临时目录。
 
 ```sh
 scratch="$(mktemp -d /tmp/tabmemory-build.XXXXXX)"
@@ -141,11 +141,13 @@ node scripts/smoke-chrome.mjs "$env:LOCALAPPDATA/Programs/TabMemory"
 
 英文与内存读数使用 Geist Sans 1.800 的 Latin 可变字体，字重范围为 100–900。中文沿用系统字体。Geist 随应用离线提供，采用 SIL Open Font License 1.1。三个平台的打包脚本均会收录字体许可证。[字体来源、哈希与许可证](../ui/assets/fonts/SOURCES.txt)
 
-玻璃环插画由 ImageGen 生成，随应用提供 560 × 560 的 WebP 文件。概览右侧呈现青色与淡紫色折射的透明环体。[查看插画](../ui/assets/prism.webp)
+精灵球底图由 ImageGen 生成。随应用提供的 512 × 512 WebP 带有透明通道，外缘和球内空白区域可透出桌面。白色光核位于球心稍下方，两缕薄荷色与淡紫色雾气围绕它，给球体中央的实时数字留出空间。紧凑模式与面板概览共用这张底图。[查看精灵球](../ui/assets/spirit.webp)
+
+桌面程序默认打开 112 × 112 逻辑像素的透明窗口。点击球体展开列表，首次连接前点击会进入扩展连接设置。拖动球体可以移动窗口。展开后，点击右上角的收起按钮返回精灵球。球心读数取已测标签页的总占用，共享进程只计一次。球体光晕平时为薄荷色，有持续增长提醒时为琥珀色并显示项数，待连接或待更新时为灰蓝色。系统启用减少动态效果后，呼吸与浮动动画停用。
 
 <details>
-<summary>玻璃环插画的生成记录</summary>
+<summary>精灵球插画的生成提示词节选</summary>
 
-> Square 1:1. A single ethereal, sculptural loop of optically clear dichroic glass, like one wide liquid ribbon that sweeps around a large elliptical opening, folds once on itself and curls up. Suspended in deep black space. The loop is tilted in a three-quarter view, rising diagonally from lower-left toward upper-right. An asymmetric torus knot with graceful thin beveled edges, one broad near edge and a clearly visible through-hole. Precision 3D ray-traced product photography, exquisite optical refraction and restrained caustics inside the material, polished like a futuristic optical instrument. A vivid icy mint/cyan leading rim, pale glacial white speculars, luminous lavender and a small rose glint on the far fold; rich blue-violet internal shadows. Large simple silhouette, legible at 160px. Center the entire object, filling about 84% of the square's width, completely inside the frame. All four margins remain solid near-black RGB 2,4,10. No floor, no shadow on a plane, no horizon, no background gradients, no stars, no particles, no graphics, no text, no frame, no logo, no UI. Mood: buoyant, weightless, optically sophisticated.
+> A tiny buoyant fragile blown-glass soap bubble, perfectly round, floating alone, facing the viewer, no stand or drop shadow and no floor. Its extremely thin pearlescent glancing outline is gentle ice mint on the upper left and glacial lilac near the lower right. Leave large parts of the interior empty and visibly TRANSLUCENT: preserve real partial alpha so the surface behind the exported PNG shows through the sphere. Place exactly one small, warm-white-softly-glowing pearl of light slightly below center, hovering inside it with just two subtle organic strands of cyan and pale-lavender auroral vapor sweeping around the small core like a quiet living wisp.
 
 </details>

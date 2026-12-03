@@ -21,12 +21,20 @@ use tauri::{
 const HOST: &str = "local.tabmemory.monitor";
 const EXTENSION_ID: &str = "ehjpjmfjjeoecmchjbaejilbngiefcif";
 
+const ORB_SIZE: LogicalSize<f64> = LogicalSize::new(112.0, 112.0);
+const PANEL_MIN: LogicalSize<f64> = LogicalSize::new(320.0, 245.0);
+
+struct PanelLayout {
+    compact: bool,
+    expanded: LogicalSize<f64>,
+}
+
 struct Monitor {
     support: PathBuf,
     resources: PathBuf,
     stopping: AtomicBool,
     child: Mutex<Option<Child>>,
-    expanded_height: Mutex<f64>,
+    layout: Mutex<PanelLayout>,
     settings_write: Mutex<()>,
     latest: Mutex<Result<serde_json::Value, String>>,
 }
@@ -210,37 +218,87 @@ fn set_alert_settings(
     Ok(settings)
 }
 
+fn resize_panel(
+    window: &WebviewWindow,
+    compact: bool,
+    size: LogicalSize<f64>,
+) -> tauri::Result<()> {
+    // GTK needs the window to be resizable while changing its size.
+    window.set_resizable(true)?;
+    window.set_min_size(Some(if compact { ORB_SIZE } else { PANEL_MIN }))?;
+    window.set_size(size)?;
+    if compact {
+        window.set_resizable(false)?;
+    }
+    Ok(())
+}
+
 #[tauri::command]
 fn set_compact(
     window: WebviewWindow,
     monitor: State<'_, Monitor>,
     compact: bool,
 ) -> Result<(), String> {
-    let scale = window.scale_factor().map_err(|e| e.to_string())?;
-    let size = window
-        .inner_size()
-        .map_err(|e| e.to_string())?
-        .to_logical::<f64>(scale);
-    let pos = window.outer_position().ok();
-    let mut expanded = monitor.expanded_height.lock().unwrap();
-    if compact && size.height > 150.0 {
-        *expanded = size.height;
+    let mut layout = monitor.layout.lock().unwrap();
+    if layout.compact == compact {
+        return Ok(());
     }
-    let height = if compact { 62.0 } else { *expanded };
-    window
-        .set_min_size(Some(LogicalSize::new(
-            320.0,
-            if compact { 62.0 } else { 245.0 },
-        )))
-        .map_err(|e| e.to_string())?;
-    window
-        .set_size(LogicalSize::new(size.width, height))
-        .map_err(|e| e.to_string())?;
-    // Wayland compositors may manage the window position themselves.
-    if let Some(pos) = pos {
-        let _ = window.set_position(pos);
+
+    let scale = window.scale_factor().map_err(|e| e.to_string())?;
+    let before = window.inner_size().map_err(|e| e.to_string())?;
+    let old_size = before.to_logical::<f64>(scale);
+    let origin = window.outer_position().ok();
+    let display = window.current_monitor().ok().flatten();
+    let mut size = if compact { ORB_SIZE } else { layout.expanded };
+    if !compact {
+        if let Some(display) = &display {
+            let available = display.work_area().size.to_logical::<f64>(scale);
+            size.width = size.width.min(available.width).max(PANEL_MIN.width);
+            size.height = size.height.min(available.height).max(PANEL_MIN.height);
+        }
+    }
+
+    if let Err(err) = resize_panel(&window, compact, size) {
+        let _ = resize_panel(&window, layout.compact, old_size);
+        if let Some(origin) = origin {
+            let _ = window.set_position(origin);
+        }
+        return Err(err.to_string());
+    }
+    if compact {
+        layout.expanded = LogicalSize::new(
+            old_size.width.max(PANEL_MIN.width),
+            old_size.height.max(PANEL_MIN.height),
+        );
+    }
+    layout.compact = compact;
+
+    // Preserve the top-right corner. Wayland may leave all positioning to the compositor.
+    if let Some(mut origin) = origin {
+        let after = size.to_physical::<u32>(scale);
+        origin.x = (i64::from(origin.x) + i64::from(before.width) - i64::from(after.width))
+            .clamp(i64::from(i32::MIN), i64::from(i32::MAX)) as i32;
+        if let Some(display) = display {
+            let work = display.work_area();
+            let right = work
+                .position
+                .x
+                .saturating_add_unsigned(work.size.width.saturating_sub(after.width));
+            let bottom = work
+                .position
+                .y
+                .saturating_add_unsigned(work.size.height.saturating_sub(after.height));
+            origin.x = origin.x.clamp(work.position.x, right);
+            origin.y = origin.y.clamp(work.position.y, bottom);
+        }
+        let _ = window.set_position(origin);
     }
     Ok(())
+}
+
+#[tauri::command]
+fn drag_panel(window: WebviewWindow) -> tauri::Result<()> {
+    window.start_dragging()
 }
 
 #[derive(serde::Serialize)]
@@ -293,6 +351,7 @@ fn main() {
             get_alert_settings,
             set_alert_settings,
             set_compact,
+            drag_panel,
             setup_info,
             open_extension_folder,
             open_chrome_extensions,
@@ -307,7 +366,10 @@ fn main() {
                 resources: platform::resources(app)?,
                 child: Mutex::new(None),
                 stopping: AtomicBool::new(false),
-                expanded_height: Mutex::new(520.0),
+                layout: Mutex::new(PanelLayout {
+                    compact: true,
+                    expanded: LogicalSize::new(432.0, 520.0),
+                }),
                 settings_write: Mutex::new(()),
                 latest: Mutex::new(Ok(disconnected())),
             };

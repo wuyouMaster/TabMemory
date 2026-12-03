@@ -2,9 +2,9 @@
 
 [简体中文](README.md) · **English**
 
-TabMemory is a desktop app for macOS, Windows, and Linux that shows how much memory Chrome tabs use and how that changes over the last 15 minutes. Sort by current usage to find the largest tabs, or sort by growth and click a tab title to see whether a spike subsides or keeps climbing.
+TabMemory lives on your macOS, Windows, or Linux desktop as a translucent orb. It starts in a 112 × 112 pixel window with the total memory used by measured Chrome tabs at its center. Click the orb to see each tab’s usage and its trend over the last 15 minutes.
 
-![TabMemory’s floating window and a tab’s memory history, shown with sample data](docs/images/tabmemory.webp)
+![TabMemory’s transparent floating orb and expanded tab memory panel, both showing the same sample data](docs/images/tabmemory.webp)
 
 ## Install
 
@@ -27,7 +27,7 @@ To build from source, run the appropriate command from the repository root. macO
 The app interface is in Simplified Chinese. The steps below include the labels you’ll see.
 
 1. Open TabMemory. In the Chrome profile you want to monitor, go to `chrome://extensions/` and turn on **Developer mode**.
-2. Open **扩展连接设置** (extension setup) in TabMemory to see the extension path, or click **打开扩展文件夹** (open extension folder). In Chrome, click **Load unpacked** and select that folder. These are the default locations.
+2. On first connection, click the orb labeled **待连接** (waiting to connect). This opens **扩展连接设置** (extension setup), where you can see the extension path or click **打开扩展文件夹** (open extension folder). In Chrome, click **Load unpacked** and select that folder. These are the default locations.
 
    | System | Extension folder |
    | --- | --- |
@@ -41,10 +41,11 @@ The app interface is in Simplified Chinese. The steps below include the labels y
 
 | What do you want to know? | Where to look |
 | --- | --- |
+| What does the glow mean? | Mint means monitoring is active. An amber glow and a count beneath the orb indicate sustained-growth alerts. A muted blue-gray glow with **待连接** (waiting to connect) or **待更新** (waiting for an update) marks a pending connection or sample. |
 | Which tab uses the most memory? | The top bar shows the total for measured tabs. The list starts out sorted by current usage (当前占用). A renderer shared by several tabs counts once. Expand its group to see which tabs use it. |
 | Which tab keeps growing? | Select **15 分钟增量** (15-minute change) and click a tab title to see its trend and the highest value plotted. A new tab shows how long it has been observed until it has about 15 minutes of continuous samples. |
 | When do I get an alert? | TabMemory compares the 20th-percentile memory reading in three consecutive five-minute windows. If it rises in each window and the third exceeds the first by at least **100 MB** and **20%**, a sustained-growth alert appears. Change either threshold under **更多选项 → 增长提醒设置** (More options → Growth alert settings). |
-| How do I tuck the window into a corner? | Drag the top bar to move the window. Click the arrow to collapse it into a mini window, or use the TabMemory menu in the menu bar or system tray to hide or show it. In the expanded window, open **更多选项** (More options) to adjust background transparency. On Linux, the desktop environment controls positioning and always-on-top behavior. |
+| How do I tuck the window into a corner? | Drag the orb into place. Click it to expand the panel, then click **收成精灵球** (collapse to orb) at the top right to tuck it away. You can also drag the panel by its top bar, or hide and show the window from the menu bar or system tray. In the expanded window, open **更多选项** (More options) to adjust background transparency. On Linux, the desktop environment controls positioning and always-on-top behavior. |
 
 macOS reports each process’s **physical footprint**, Windows reports **Private Bytes** (private committed memory), and Linux reports **resident set size (RSS)**. Compare trends on the same platform. On Linux, the same physical memory page can contribute to more than one process’s RSS. A sustained-growth alert helps you choose a page to investigate. To find out which JavaScript objects retain memory, open the **Memory** panel in Chrome DevTools for that page. Tab titles and samples are processed on your computer. Quitting TabMemory clears the trend history.
 
@@ -58,4 +59,4 @@ macOS reports each process’s **physical footprint**, Windows reports **Private
 - The [development guide (in Chinese)](docs/development.md) covers local builds, three ways to test, versioning, and the first push to GitHub.
 - The [architecture and privacy guide (in Chinese)](docs/architecture.md) traces data from the Chrome extension through Native Messaging and the platform’s collector to the Tauri window.
 - The [macOS](.github/workflows/macos-ci.yml) and [Windows and Linux](.github/workflows/desktop-ci.yml) workflows build and check the packages on pushes, pull requests, and manual runs.
-- The glass-loop artwork and Geist variable font ship with the app for offline use. Geist renders Latin text and numeric readings. Chinese text uses the system font. [Font source and license](ui/assets/fonts/SOURCES.txt) · [Artwork notes (in Chinese)](docs/development.md#界面素材)
+- The translucent orb artwork and Geist variable font ship with the app for offline use. Geist renders Latin text and numeric readings. Chinese text uses the system font. [Font source and license](ui/assets/fonts/SOURCES.txt) · [Artwork notes (in Chinese)](docs/development.md#界面素材)
