@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="detail.css">
   <link rel="stylesheet" href="orb.css">
   <script src="app.js" defer></script>
+  <script src="orb-foam.js" defer></script>
 </head>
 <body>
   <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -28,15 +29,9 @@
     <symbol id="memory" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="3"/><path d="M9 2.5V6m6-3.5V6m-6 12v3.5m6-3.5v3.5M2.5 9H6m-3.5 6H6M18 9h3.5M18 15h3.5"/></symbol>
   </svg>
   <main id="app" class="compact">
+    <canvas id="orb-foam" aria-hidden="true"></canvas>
     <button id="orb" type="button" aria-label="展开标签页内存" aria-expanded="false" aria-controls="workspace">
       <span class="orb-aura" aria-hidden="true"></span>
-      <span class="orb-bubbles" aria-hidden="true">
-        <span class="orb-bubble"></span><span class="orb-bubble"></span>
-        <span class="orb-bubble"></span><span class="orb-bubble"></span>
-        <span class="orb-bubble"></span><span class="orb-bubble"></span>
-        <span class="orb-bubble"></span><span class="orb-bubble"></span>
-        <span class="orb-bubble"></span>
-      </span>
       <span class="orb-shell" aria-hidden="true">
         <img src="assets/spirit.webp" width="512" height="512" alt="" draggable="false">
         <span class="orb-light"></span>
