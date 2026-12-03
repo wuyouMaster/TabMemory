@@ -2,21 +2,21 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.65; stroke-linecap: roun
 .mix-track, .trend { stroke: none; }
 .icon-button svg { width: 18px; height: 18px; }
 .kind-icon {
-  --badge-ink: #a9e7dc;
+  --badge-ink: #285d54;
   --badge-tint: 141 226 204;
   display: grid;
   place-items: center;
   width: 30px;
   height: 30px;
-  border: 1px solid rgb(var(--badge-tint) / .20);
-  border-radius: 10px;
+  border: 1px solid rgb(255 255 255 / .67);
+  border-radius: 50%;
   color: var(--badge-ink);
-  background: linear-gradient(145deg, rgb(var(--badge-tint) / .16), rgb(var(--badge-tint) / .035));
+  background: linear-gradient(145deg, rgb(255 255 255 / .63), rgb(var(--badge-tint) / .30));
 }
-.kind-icon[data-tone="1"], .entry[data-kind="shared"] .kind-icon { --badge-ink: #d0bcf9; --badge-tint: 193 157 238; }
-.kind-icon[data-tone="2"] { --badge-ink: #aed8fd; --badge-tint: 125 178 232; }
-.kind-icon[data-tone="3"] { --badge-ink: #f0d2ca; --badge-tint: 220 171 158; }
-.entry[data-dim="true"] .kind-icon, .entry[data-kind="other"] .kind-icon { --badge-ink: #a8b7c1; --badge-tint: 152 174 185; }
+.kind-icon[data-tone="1"], .entry[data-kind="shared"] .kind-icon { --badge-ink: #624a83; --badge-tint: 193 157 238; }
+.kind-icon[data-tone="2"] { --badge-ink: #2b4c6a; --badge-tint: 125 178 232; }
+.kind-icon[data-tone="3"] { --badge-ink: #73473c; --badge-tint: 220 171 158; }
+.entry[data-dim="true"] .kind-icon, .entry[data-kind="other"] .kind-icon { --badge-ink: #3c4c56; --badge-tint: 152 174 185; }
 .kind-icon svg { width: 16px; height: 16px; }
 .monogram { font-size: 14px; font-weight: 540; line-height: 1; }
-@media (max-width: 369px) { .kind-icon { width: 27px; height: 27px; border-radius: 9px; } }
+@media (max-width: 369px) { .kind-icon { width: 27px; height: 27px; border-radius: 50%; } }

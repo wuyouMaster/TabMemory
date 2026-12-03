@@ -7,9 +7,9 @@
 .trend-detail {
   margin: 1px 3px 10px;
   padding: 11px 12px;
-  border: 1px solid rgb(168 219 208 / .18);
-  border-radius: 11px;
-  background: linear-gradient(145deg, rgb(39 67 69 / .65), rgb(13 26 34 / .78));
+  border: 1px solid rgb(255 255 255 / .75);
+  border-radius: 18px;
+  background: linear-gradient(145deg, rgb(247 255 253 / .48), rgb(243 237 253 / .30));
 }
 .detail-heading { color: var(--ink); font-size: 13px; font-weight: 550; overflow-wrap: anywhere; -webkit-user-select: text; user-select: text; }
 .detail-period, .detail-hint, .detail-extrema { color: var(--muted); font-size: 10px; }
@@ -20,7 +20,7 @@
   height: 64px;
   margin: 7px 0;
   color: var(--trend);
-  background: repeating-linear-gradient(to top, rgb(186 227 223 / .09) 0 1px, transparent 1px 21px);
+  background: repeating-linear-gradient(to top, rgb(77 128 129 / .13) 0 1px, transparent 1px 21px);
 }
 .detail-chart path { fill: none; stroke: currentColor; vector-effect: non-scaling-stroke; }
 .detail-trace { stroke-width: 1.65; }
