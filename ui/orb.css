@@ -7,8 +7,6 @@
   border-radius: 0;
   box-shadow: none;
   background: transparent;
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
   overflow: hidden;
 }
 .compact .topbar, .compact .action-list { display: none; }
