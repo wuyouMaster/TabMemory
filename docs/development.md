@@ -48,7 +48,7 @@ codesign --verify --strict --deep "$app"
 unzip -tq build/TabMemory-macOS.zip
 ```
 
-构建会从 `ui/index.html` 的 `#activity` 图形重新生成原生和扩展图标。若需保持工作目录原样，可在临时副本中构建，图标、应用和编译产物都会写入临时目录。
+macOS 构建会从 `ui/index.html` 的 `#prism-mark` 生成应用图标、菜单栏单色模板、Windows 多尺寸 ICO 和 Chrome 扩展 PNG。Windows 与 Linux 打包时直接使用仓库中的图标。更新面板标志后，应在 macOS 运行一次构建，并提交生成的图标。若需保持工作目录原样，可在临时副本中构建，图标、应用和编译产物都会写入临时目录。
 
 ```sh
 scratch="$(mktemp -d /tmp/tabmemory-build.XXXXXX)"
@@ -139,13 +139,13 @@ node scripts/smoke-chrome.mjs "$env:LOCALAPPDATA/Programs/TabMemory"
 
 ## 界面素材
 
-中文标题和标签页名使用得意黑 2.0.1，读数与单位使用 Oxanium SemiBold。字体随应用打包，版本、下载来源、哈希及授权文件见[字体来源记录](../ui/assets/fonts/SOURCES.txt)。
+英文与内存读数使用 Geist Sans 1.800 的 Latin 可变字体，字重范围为 100–900。中文沿用系统字体。Geist 随应用离线提供，采用 SIL Open Font License 1.1。三个平台的打包脚本均会收录字体许可证。[字体来源、哈希与许可证](../ui/assets/fonts/SOURCES.txt)
+
+玻璃环插画由 ImageGen 生成，随应用提供 560 × 560 的 WebP 文件。概览右侧呈现青色与淡紫色折射的透明环体。[查看插画](../ui/assets/prism.webp)
 
 <details>
-<summary>星环图的生成记录</summary>
+<summary>玻璃环插画的生成记录</summary>
 
-展开窗与迷你窗共用内置 ImageGen 生成的 1440 × 480 星环图，随应用离线提供。[查看原图](../ui/assets/orbit.webp)
-
-> A luminous dark blue planet with a thin cyan and violet orbital ring rising on the right of a wide, almost black star field. Cinematic premium 3D space art for the header of a small desktop instrument. Wide 3:1 panoramic landscape. Left 45% midnight navy and almost empty for interface text. Keep the ring and planetary silhouette unmistakable even in a short horizontal crop through the middle. Wispy violet aurora and a few pin-sharp stars, soft atmospheric depth. No text, no logos, no interface elements.
+> Square 1:1. A single ethereal, sculptural loop of optically clear dichroic glass, like one wide liquid ribbon that sweeps around a large elliptical opening, folds once on itself and curls up. Suspended in deep black space. The loop is tilted in a three-quarter view, rising diagonally from lower-left toward upper-right. An asymmetric torus knot with graceful thin beveled edges, one broad near edge and a clearly visible through-hole. Precision 3D ray-traced product photography, exquisite optical refraction and restrained caustics inside the material, polished like a futuristic optical instrument. A vivid icy mint/cyan leading rim, pale glacial white speculars, luminous lavender and a small rose glint on the far fold; rich blue-violet internal shadows. Large simple silhouette, legible at 160px. Center the entire object, filling about 84% of the square's width, completely inside the frame. All four margins remain solid near-black RGB 2,4,10. No floor, no shadow on a plane, no horizon, no background gradients, no stars, no particles, no graphics, no text, no frame, no logo, no UI. Mood: buoyant, weightless, optically sophisticated.
 
 </details>

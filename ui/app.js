@@ -7,12 +7,6 @@
   const mainList = $('#rows');
   const menu = $('#more-options');
   const menuButton = $('#more');
-  const skyImage = $('.sky-image');
-  function showSkyImage() {
-    if (skyImage.naturalWidth > 0) skyImage.parentElement.classList.add('loaded');
-  }
-  skyImage.addEventListener('load', showSkyImage);
-  if (skyImage.complete) showSkyImage();
   const glassRange = $('#glass-range');
   const reduceTransparency = window.matchMedia('(prefers-reduced-transparency: reduce)');
   try {
@@ -283,7 +277,15 @@
     el.dataset.alert = String(!!row.alert);
     const knownKind = ['page', 'shared', 'discarded', 'unknown', 'other'].includes(row.kind) ? row.kind : 'unknown';
     el.dataset.kind = knownKind;
-    el.querySelector('.kind-icon use').setAttribute('href', '#' + knownKind);
+    const icon = el.querySelector('.kind-icon');
+    const initial = knownKind === 'page' && title.match(/[\p{L}\p{N}]/u)?.[0];
+    const monogram = icon.querySelector('.monogram');
+    monogram.hidden = !initial;
+    monogram.textContent = initial ? initial.toLocaleUpperCase() : '';
+    icon.querySelector('svg').toggleAttribute('hidden', !!initial);
+    icon.querySelector('use').setAttribute('href', '#' + knownKind);
+    if (initial) icon.dataset.tone = String(initial.codePointAt(0) % 4);
+    else delete icon.dataset.tone;
     el.dataset.dim = String(!isSize(row.bytes));
     const description = el.querySelector('.description');
     description.textContent = row.alert ? '持续增长 · ' + badge : badge;
@@ -308,7 +310,7 @@
     }
     bytesCell.hidden = !isSize(row.bytes);
     el.querySelector('.entry-change').hidden = !isSize(row.bytes);
-    drawTrend(el.querySelector('.trend'), row.history);
+    drawTrend(el.querySelector('.trend'), hasReading ? row.history : []);
     const toggle = el.querySelector('.members-toggle');
     const memberList = el.querySelector('.members');
     toggle.hidden = !members.length;
@@ -408,7 +410,7 @@
     compactButton.setAttribute('aria-label', compact ? '展开悬浮窗' : '收起悬浮窗');
     compactButton.title = compactButton.getAttribute('aria-label');
     compactButton.querySelector('use').setAttribute('href', compact ? '#expand' : '#collapse');
-    let title = '标签页内存';
+    let title = 'TabMemory';
     const measured = snapshot.rows.filter(isMeasuredTab);
     const overviewVisible = !compact && !monitor.hidden && measured.length > 0;
     $('#overview').hidden = !overviewVisible;

@@ -1,19 +1,13 @@
-Smiley Sans Oblique 2.0.1 · atelierAnchor
+Geist Sans · Version 1.800 · The Geist Project Authors
+Project: https://github.com/vercel/geist-font
+Official distribution: https://fonts.google.com/specimen/Geist
 
-Release: https://github.com/atelier-anchor/smiley-sans/releases/tag/v2.0.1
-Archive: smiley-sans-v2.0.1.zip
-Archive SHA-256: 299c0be6c960ae37361762eca76f7d0cd516615435bb96c0d4b98a1e70178a07
-smiley-sans.woff2 is an unmodified copy of SmileySans-Oblique.ttf.woff2 from that archive.
-SHA-256: 731f22973349404b15a88a99ef3b5dd4104c0965c23b7e485c1f11e84fea99e2
-License: smiley-sans-OFL.txt, SIL Open Font License 1.1.
+geist-latin.woff2 is an unmodified copy of the upright Latin subset from Google Fonts v5.
+The wght axis spans 100–900. The font supports tabular figures (tnum).
+Google Fonts CSS: https://fonts.googleapis.com/css2?family=Geist:wght@100..900&display=swap
+Download: https://fonts.gstatic.com/s/geist/v5/gyByhwUxId8gMEwcGFWNOITd.woff2
+SHA-256: 9b6f5ff45b278c744b5f379a2c4ecbaf858a842b8eaf82ac8d21b699ca16c608
 
-Oxanium SemiBold · Severin Meyer / The Oxanium Project Authors
-
-Source: https://github.com/sevmeyer/oxanium/tree/a8f39e0c71186190027a093e9001459410192d1e
-oxanium-semibold.woff2 is a subset of fonts/ttf/Oxanium-SemiBold.ttf from that revision.
-SHA-256: da64cd11ac970f422fb12842f089d7c29aeb4da8e0f004284895e0fcdf538ab6
-License: oxanium-OFL.txt, SIL Open Font License 1.1.
-
-To reproduce the subset with fonttools 4.60.2 and brotli 1.2.1:
-
-pyftsubset fonts/ttf/Oxanium-SemiBold.ttf --flavor=woff2 --output-file=oxanium-semibold.woff2 --name-IDs='*' --name-legacy --name-languages='*' --layout-features='*' --no-recalc-timestamp --recalc-bounds --unicodes='U+0020-007E,U+00A0,U+00B0-00B1,U+00B7,U+00D7,U+2010-2014,U+2018-2019,U+201C-201D,U+2022,U+2026,U+2030,U+2032-2033,U+2212'
+License: SIL Open Font License 1.1, reproduced in geist-OFL.txt.
+License source: https://raw.githubusercontent.com/google/fonts/659809eda7ec80537c26fcc286990c183a71dab0/ofl/geist/OFL.txt
+License SHA-256: 1781d2806a07d91c4edf4740b88449fab7d0eadad53f7c351b94cd4d4eb8c00f

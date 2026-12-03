@@ -56,4 +56,4 @@ macOS 显示进程的 **physical footprint**，Windows 显示**专用提交内�
 - [开发指南](docs/development.md)涵盖本地构建、三种测试方式、版本维护和 GitHub 首次上传。
 - [架构与隐私说明](docs/architecture.md)介绍 Chrome 扩展、Native Messaging、各平台的采集器与 Tauri 悬浮窗之间的数据流。
 - [macOS CI](.github/workflows/macos-ci.yml) 和 [Windows 与 Linux CI](.github/workflows/desktop-ci.yml) 在推送、拉取请求或手动触发时构建并检查各平台的安装包。
-- 界面随包提供得意黑与 Oxanium 字体，两款字体均按 SIL Open Font License 1.1 分发。 [字体版本、来源及许可证](ui/assets/fonts/SOURCES.txt)
+- 界面内置 Geist 可变字体和玻璃环插画，可离线显示。英文与读数使用 Geist，中文使用系统字体。[字体来源与授权](ui/assets/fonts/SOURCES.txt) · [插画生成记录](docs/development.md#界面素材)

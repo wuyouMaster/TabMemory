@@ -58,4 +58,4 @@ macOS reports each process’s **physical footprint**, Windows reports **Private
 - The [development guide (in Chinese)](docs/development.md) covers local builds, three ways to test, versioning, and the first push to GitHub.
 - The [architecture and privacy guide (in Chinese)](docs/architecture.md) traces data from the Chrome extension through Native Messaging and the platform’s collector to the Tauri window.
 - The [macOS](.github/workflows/macos-ci.yml) and [Windows and Linux](.github/workflows/desktop-ci.yml) workflows build and check the packages on pushes, pull requests, and manual runs.
-- TabMemory bundles Smiley Sans and Oxanium under the SIL Open Font License 1.1. [Font versions, sources, and licenses](ui/assets/fonts/SOURCES.txt)
+- The glass-loop artwork and Geist variable font ship with the app for offline use. Geist renders Latin text and numeric readings. Chinese text uses the system font. [Font source and license](ui/assets/fonts/SOURCES.txt) · [Artwork notes (in Chinese)](docs/development.md#界面素材)
