@@ -276,7 +276,7 @@ fn clamp_to_work_area(
 fn initial_orb_position(work: &PhysicalRect<i32, u32>, scale: f64) -> PhysicalPosition<i32> {
     // GTK can report a 0×0 outer size before the window is first shown.
     let orb = ORB_SIZE.to_physical::<u32>(scale);
-    let inset = LogicalSize::new(48.0, 56.0).to_physical::<u32>(scale);
+    let inset = LogicalSize::new(112.0, 120.0).to_physical::<u32>(scale);
     PhysicalPosition::new(
         work.position.x.saturating_add_unsigned(
             work.size
@@ -564,11 +564,11 @@ mod position_tests {
             let initial = initial_orb_position(&work, scale);
             assert_eq!(
                 initial.x + orb.width as i32,
-                -460 - (48.0 * scale).round() as i32
+                -460 - (112.0 * scale).round() as i32
             );
             assert_eq!(
                 initial.y + orb.height as i32,
-                1320 - (56.0 * scale).round() as i32
+                1320 - (120.0 * scale).round() as i32
             );
             let zero = PhysicalSize::new(0, 0);
             let (expanded, inset) = position_after_resize(initial, orb, panel, zero, Some(&work));
@@ -616,7 +616,7 @@ mod position_tests {
         );
         assert_eq!(
             initial_orb_position(&work, 1.0),
-            PhysicalPosition::new(-13, 85)
+            PhysicalPosition::new(-15, 85)
         );
         let smaller_than_orb = area(-5, 9, 120, 90);
         assert_eq!(
