@@ -53,7 +53,7 @@ jobs:
           export PLAYWRIGHT_BROWSERS_PATH="$RUNNER_TEMP/tabmemory-browsers"
           npm install --prefix "$RUNNER_TEMP/tabmemory-qa" --no-save --package-lock=false playwright-core@1.62.1
           node "$PLAYWRIGHT_CORE_PATH/cli.js" install --with-deps --no-shell chromium
-          dbus-run-session -- xvfb-run -a bash -euo pipefail <<'SMOKE'
+          xvfb-run -a dbus-run-session -- bash -euo pipefail <<'SMOKE'
           /opt/tabmemory/tab-memory &
           desktop_pid=$!
           trap 'kill "$desktop_pid" 2>/dev/null || true' EXIT
@@ -80,6 +80,11 @@ jobs:
           done
           if [[ "$positioned" != true ]]; then
             echo "The floating window did not fit inside the ${screen_width}x${screen_height} display" >&2
+            if [[ -n "$window" ]]; then
+              xdotool getwindowgeometry --shell "$window" >&2
+            else
+              echo "No visible TabMemory window matched the expected title." >&2
+            fi
             exit 1
           fi
           node scripts/smoke-chrome.mjs /opt/tabmemory
