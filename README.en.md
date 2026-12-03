@@ -2,7 +2,7 @@
 
 [简体中文](README.md) · **English**
 
-TabMemory lives on your macOS, Windows, or Linux desktop as a translucent orb. It starts in a 112 × 112 pixel window with the total memory used by measured Chrome tabs at its center. Click the orb to see each tab’s usage and its trend over the last 15 minutes.
+TabMemory lives on your macOS, Windows, or Linux desktop as a translucent orb. The 92-pixel orb sits in a transparent 128 × 152 pixel window with room for bubbles to drift upward. Its center shows the total memory used by measured Chrome tabs. Click the orb to see each tab’s usage and its trend over the last 15 minutes.
 
 ![TabMemory’s transparent floating orb and expanded tab memory panel, both showing the same sample data](docs/images/tabmemory.webp)
 

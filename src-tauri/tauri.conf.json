@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "TabMemory",
-  "version": "0.4.7",
+  "version": "0.4.8",
   "identifier": "local.tabmemory.monitor.app",
   "build": { "frontendDist": "../ui" },
   "app": {
@@ -9,12 +9,12 @@
     "windows": [{
       "label": "main",
       "title": "标签页内存",
-      "width": 112,
-      "height": 112,
-      "minWidth": 112,
-      "minHeight": 112,
-      "maxWidth": 112,
-      "maxHeight": 112,
+      "width": 128,
+      "height": 152,
+      "minWidth": 128,
+      "minHeight": 152,
+      "maxWidth": 128,
+      "maxHeight": 152,
       "decorations": false,
       "transparent": true,
       "alwaysOnTop": true,

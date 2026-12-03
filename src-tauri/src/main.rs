@@ -21,7 +21,7 @@ use tauri::{
 const HOST: &str = "local.tabmemory.monitor";
 const EXTENSION_ID: &str = "ehjpjmfjjeoecmchjbaejilbngiefcif";
 
-const ORB_SIZE: LogicalSize<f64> = LogicalSize::new(112.0, 112.0);
+const ORB_SIZE: LogicalSize<f64> = LogicalSize::new(128.0, 152.0);
 const PANEL_MIN: LogicalSize<f64> = LogicalSize::new(320.0, 245.0);
 
 struct PanelLayout {
@@ -230,7 +230,7 @@ fn resize_panel(
     if compact {
         window.set_max_size(Some(ORB_SIZE))?;
         // GTK gives non-resizable WebKit windows a 200 px natural size.
-        // Equal minimum and maximum bounds keep the Linux orb exactly 112 px.
+        // Equal bounds preserve the compact canvas, including room for bubbles.
         #[cfg(not(target_os = "linux"))]
         window.set_resizable(false)?;
     }

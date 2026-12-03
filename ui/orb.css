@@ -2,7 +2,8 @@
 #app.compact::before { display: none; }
 #app.compact {
   display: grid;
-  place-items: center;
+  place-items: end center;
+  padding-bottom: 10px;
   border: 0;
   border-radius: 0;
   box-shadow: none;
@@ -46,20 +47,16 @@
   top: var(--bubble-y);
   width: var(--bubble-size);
   height: var(--bubble-size);
-  border: 1px solid rgb(var(--orb-color) / .98);
+  border: 1px solid rgb(151 145 178 / .9);
+  border-top-color: rgb(235 232 249 / .98);
+  border-left-color: rgb(197 195 222 / .95);
   border-radius: 50%;
-  background: radial-gradient(circle at 30% 25%, #fff 0 12%, #ffffff00 36%),
-    linear-gradient(145deg, rgb(var(--orb-color) / .52), rgb(219 194 251 / .3));
-  box-shadow: 0 0 0 .7px rgb(37 105 114 / .62),
-    inset 0 -1px 2px rgb(35 91 103 / .3), 0 0 4px rgb(var(--orb-color) / .42);
+  background: transparent;
   opacity: 0;
 }
-/* All paths stay inside the 112 px native window and clear of the reading. */
-.orb-bubble:nth-child(1) { --bubble-x: -3px; --bubble-y: 39px; --bubble-size: 14px; --bubble-rise: -44px; --bubble-drift: 6px; --bubble-duration: 4.6s; --bubble-delay: -1.4s; }
-.orb-bubble:nth-child(2) { --bubble-x: 80px; --bubble-y: 32px; --bubble-size: 15px; --bubble-rise: -38px; --bubble-drift: -5px; --bubble-duration: 5.2s; --bubble-delay: -3.5s; }
-.orb-bubble:nth-child(3) { --bubble-x: 16px; --bubble-y: 12px; --bubble-size: 10px; --bubble-rise: -17px; --bubble-drift: -7px; --bubble-duration: 4.8s; --bubble-delay: -2.6s; }
-.orb-bubble:nth-child(4) { --bubble-x: 65px; --bubble-y: 10px; --bubble-size: 11px; --bubble-rise: -15px; --bubble-drift: 5px; --bubble-duration: 5.8s; --bubble-delay: -.6s; }
-.orb-bubble:nth-child(5) { --bubble-x: 41px; --bubble-y: 3px; --bubble-size: 8px; --bubble-rise: -8px; --bubble-drift: -4px; --bubble-duration: 6.2s; --bubble-delay: -4.6s; }
+/* Alternate above the upper-right rim, with an empty beat between releases. */
+.orb-bubble:nth-child(1) { --bubble-x: 71px; --bubble-y: -7px; --bubble-size: 14px; --bubble-rise: -34px; --bubble-drift: -6px; --bubble-delay: -.9s; }
+.orb-bubble:nth-child(2) { --bubble-x: 57px; --bubble-y: -14px; --bubble-size: 12px; --bubble-rise: -27px; --bubble-drift: -7px; --bubble-delay: -4.7s; }
 .orb-shell {
   display: block;
   position: absolute;
@@ -124,7 +121,7 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   .compact .orb-bubbles { display: block; }
-  .compact .orb-bubble { animation: spirit-bubble var(--bubble-duration) ease-in-out var(--bubble-delay) infinite; }
+  .compact .orb-bubble { animation: spirit-bubble 7.6s linear var(--bubble-delay) infinite; }
   .orb-shell { animation: spirit-float 6s ease-in-out infinite; }
   .orb-aura { animation: spirit-breathe 6s ease-in-out infinite; }
   #orb-status { transition: opacity .2s ease; }
@@ -132,10 +129,10 @@
   #orb:active .orb-bubble { animation-play-state: paused; }
 }
 @keyframes spirit-bubble {
-  0%, 6% { opacity: 0; transform: translate(0, 0) scale(.7); }
-  22% { opacity: .98; transform: translate(calc(var(--bubble-drift) * .1), calc(var(--bubble-rise) * .12)) scale(.96); }
-  70% { opacity: .9; transform: translate(calc(var(--bubble-drift) * -.2), calc(var(--bubble-rise) * .62)) scale(1.03); }
-  100% { opacity: 0; transform: translate(var(--bubble-drift), var(--bubble-rise)) scale(1.12); }
+  0% { opacity: 0; transform: translate(0, 0) scale(.93); }
+  8% { opacity: .92; }
+  28% { opacity: .85; }
+  43%, 100% { opacity: 0; transform: translate(var(--bubble-drift), var(--bubble-rise)) scale(1.04); }
 }
 @keyframes spirit-float {
   0%, 100% { transform: translateY(1px) scale(.98); }

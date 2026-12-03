@@ -2,7 +2,7 @@
 
 **简体中文** · [English](README.en.md)
 
-TabMemory 在 macOS、Windows 和 Linux 桌面上显示一颗透明精灵球。默认悬浮窗为 112 × 112 像素，球心显示已测 Chrome 标签页的内存总占用。点击球体即可展开列表，查看各标签页的读数和近 15 分钟的趋势。
+TabMemory 在 macOS、Windows 和 Linux 桌面上显示一颗透明精灵球。球体直径为 92 像素，128 × 152 像素的透明窗口为上浮气泡留出空间。球心显示已测 Chrome 标签页的内存总占用。点击球体即可展开列表，查看各标签页的读数和近 15 分钟的趋势。
 
 ![TabMemory 的透明悬浮球与展开后的标签页内存面板，使用同一组合成读数](docs/images/tabmemory.webp)
 
