@@ -55,6 +55,6 @@
 | 从源码构建、测试、维护版本和 CI | [开发与维护](docs/development.md) |
 | 修改精灵球、泡沫动画与透明面板 | [界面与动效](docs/ui.md) |
 
-[完整文档目录](docs/README.md) · [macOS 工作流](.github/workflows/macos-ci.yml) · [Windows / Linux 工作流](.github/workflows/desktop-ci.yml)
+[完整文档目录](docs/README.md) · [macOS 工作流](.github/workflows/macos-ci.yml) · [Windows / Linux 工作流](.github/workflows/desktop-ci.yml) · [Release 草稿工作流](.github/workflows/release.yml)
 
 界面内置 Geist 字体与透明精灵球插画，离线可用。[字体来源与授权](ui/assets/fonts/SOURCES.txt) · [界面素材说明](docs/ui.md)

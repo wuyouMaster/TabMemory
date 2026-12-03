@@ -136,6 +136,15 @@ node scripts/smoke-chrome.mjs "$env:LOCALAPPDATA/Programs/TabMemory"
 | [macOS CI](../.github/workflows/macos-ci.yml) | Apple Silicon 与 Intel 各自构建，从 ZIP 解包后核对架构、签名与采集器自测。 | `TabMemory-macOS-arm64.zip`、`TabMemory-macOS-x86_64.zip` |
 | [Windows and Linux CI](../.github/workflows/desktop-ci.yml) | Windows x64 安装 EXE，检查宿主注册并做浏览器集成测试。Ubuntu 24.04 的两个架构分别安装 DEB，在虚拟桌面检查窗口可见且位于屏幕内，再做浏览器集成测试。 | `TabMemory-Windows-x86_64-setup.exe`、`TabMemory-Linux-amd64.deb`、`TabMemory-Linux-arm64.deb` |
 
-各作业验证成功后将文件上传到该次运行的 **Artifacts**，保留 14 天。需要长期分发的版本由维护者另行创建 GitHub Release。
+各作业验证成功后将文件上传到该次运行的 **Artifacts**，保留 14 天。
+
+### 准备 GitHub Release
+
+1. 同步桌面版本，完成验证，并在 `docs/releases/v<版本>.md` 写好中英文发行说明。
+2. 将代码推送到默认分支后，为待发布的提交创建 `v<版本>` 标签并推送。标签会触发上面的两套 CI，构建五个平台的安装包。
+3. [Release 工作流](../.github/workflows/release.yml)在构建完成后检查同一标签、同一提交的两套 CI。全部成功后，汇总带版本号的五个安装包、`SHA256SUMS.txt` 和 `provenance.json`，保存到 GitHub Release **草稿**。
+4. 在 Releases 中检查发行说明和附件，再由维护者公开发布。工作流不会自动公开草稿，也不会覆盖已发布版本。
+
+如需重新汇总已有成功构建，可在 **Actions → Prepare release draft → Run workflow** 输入标签。对应产物必须尚未过期。草稿汇总逻辑见[准备脚本](../scripts/prepare-release.py)，[0.4.14 发行说明](releases/v0.4.14.md)可作为后续版本的参考。
 
 [文档导航](README.md) · [界面与动效](ui.md) · [问题排查](troubleshooting.md)

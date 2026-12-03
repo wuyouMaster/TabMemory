@@ -65,6 +65,6 @@ Both READMEs provide an introduction and quick start. The detailed guides below 
 | Build from source, test, maintain versions and CI | [Development](docs/development.md) |
 | Modify the orb, foam animation, and glass panel | [UI and animation](docs/ui.md) |
 
-[Documentation index](docs/README.md) · [macOS workflow](.github/workflows/macos-ci.yml) · [Windows / Linux workflow](.github/workflows/desktop-ci.yml)
+[Documentation index](docs/README.md) · [macOS workflow](.github/workflows/macos-ci.yml) · [Windows / Linux workflow](.github/workflows/desktop-ci.yml) · [Release draft workflow](.github/workflows/release.yml)
 
 The Geist font and translucent orb artwork ship with the app for offline use. [Font source and license](ui/assets/fonts/SOURCES.txt) · [Artwork notes (Chinese)](docs/ui.md)

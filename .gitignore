@@ -3,3 +3,5 @@
 /native/portable/target/
 /src-tauri/gen/
 .DS_Store
+__pycache__/
+*.py[cod]
