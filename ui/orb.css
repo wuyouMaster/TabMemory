@@ -1,4 +1,5 @@
 #orb { display: none; }
+#app.compact::before { display: none; }
 #app.compact {
   display: grid;
   place-items: center;

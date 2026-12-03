@@ -9,7 +9,7 @@
   padding: 11px 12px;
   border: 1px solid rgb(255 255 255 / .75);
   border-radius: 18px;
-  background: linear-gradient(145deg, rgb(247 255 253 / .48), rgb(243 237 253 / .30));
+  background: linear-gradient(145deg, rgb(247 255 253 / calc(.48 * var(--shell-alpha))), rgb(243 237 253 / calc(.30 * var(--shell-alpha))));
 }
 .detail-heading { color: var(--ink); font-size: 13px; font-weight: 550; overflow-wrap: anywhere; -webkit-user-select: text; user-select: text; }
 .detail-period, .detail-hint, .detail-extrema { color: var(--muted); font-size: 10px; }
