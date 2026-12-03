@@ -297,7 +297,16 @@ fn set_compact(
 }
 
 #[tauri::command]
-fn drag_panel(window: WebviewWindow) -> tauri::Result<()> {
+fn drag_panel(window: WebviewWindow, x: Option<f64>, y: Option<f64>) -> tauri::Result<()> {
+    // AppKit may have already released the mouse event by the time the webview invokes us.
+    #[cfg(target_os = "macos")]
+    if let (Some(x), Some(y)) = (x, y) {
+        if x.is_finite() && y.is_finite() {
+            return window.set_position(tauri::LogicalPosition::new(x, y));
+        }
+    }
+    #[cfg(not(target_os = "macos"))]
+    let _ = (x, y);
     window.start_dragging()
 }
 

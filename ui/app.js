@@ -438,10 +438,12 @@
     if (!compact && !monitor.hidden) renderRows();
   }
 
+  let positionOrbWithPointer = false;
   async function loadSetupInfo() {
     if (!invoke) return;
     try {
       const info = await invoke('setup_info');
+      positionOrbWithPointer = info.platform === 'macos';
       const path = $('.folder-path');
       path.textContent = info.extensionFolder;
       path.hidden = false;
@@ -523,21 +525,40 @@
   compactButton.addEventListener('click', () => setCompact(true));
   let dragOrigin = null;
   let dragged = false;
+  let moveFrame = 0;
+  let nextPosition = null;
+
+  function followPointer(event) {
+    nextPosition = { x: event.screenX - dragOrigin.offsetX, y: event.screenY - dragOrigin.offsetY };
+    if (moveFrame) return;
+    moveFrame = requestAnimationFrame(() => {
+      moveFrame = 0;
+      runCommand('drag_panel', nextPosition);
+    });
+  }
+
   orb.addEventListener('pointerdown', event => {
     if (event.button !== 0 || !event.isPrimary) return;
     dragged = false;
-    dragOrigin = { x: event.screenX, y: event.screenY };
+    dragOrigin = { x: event.screenX, y: event.screenY, offsetX: event.clientX, offsetY: event.clientY };
     orb.setPointerCapture(event.pointerId);
   });
   orb.addEventListener('pointermove', event => {
-    if (!dragOrigin || dragged) return;
-    if (Math.hypot(event.screenX - dragOrigin.x, event.screenY - dragOrigin.y) < 5) return;
+    if (!dragOrigin) return;
+    if (!dragged && Math.hypot(event.screenX - dragOrigin.x, event.screenY - dragOrigin.y) < 5) return;
     dragged = true;
-    dragOrigin = null;
-    if (orb.hasPointerCapture(event.pointerId)) orb.releasePointerCapture(event.pointerId);
-    runCommand('drag_panel');
+    if (positionOrbWithPointer) {
+      followPointer(event);
+    } else {
+      dragOrigin = null;
+      if (orb.hasPointerCapture(event.pointerId)) orb.releasePointerCapture(event.pointerId);
+      runCommand('drag_panel');
+    }
   });
-  orb.addEventListener('pointerup', () => { dragOrigin = null; });
+  orb.addEventListener('pointerup', event => {
+    if (dragOrigin && dragged && positionOrbWithPointer) followPointer(event);
+    dragOrigin = null;
+  });
   orb.addEventListener('pointercancel', () => { dragOrigin = null; dragged = true; });
   window.addEventListener('blur', () => { dragOrigin = null; });
   orb.addEventListener('click', event => {
