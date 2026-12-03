@@ -42,6 +42,7 @@ The app interface is in Simplified Chinese. The steps below include the labels y
 | What do you want to know? | Where to look |
 | --- | --- |
 | What does the glow mean? | Mint means monitoring is active. An amber glow and a count beneath the orb indicate sustained-growth alerts. A muted blue-gray glow with **待连接** (waiting to connect) or **待更新** (waiting for an update) marks a pending connection or sample. |
+| Can I reduce the orb’s motion? | Small bubbles gently rise and fade around the orb. Enable your system’s Reduce Motion setting to stop the bubbles, floating, and breathing animations. Memory monitoring continues as usual. |
 | Which tab uses the most memory? | The top bar shows the total for measured tabs. The list starts out sorted by current usage (当前占用). A renderer shared by several tabs counts once. Expand its group to see which tabs use it. |
 | Which tab keeps growing? | Select **15 分钟增量** (15-minute change) and click a tab title to see its trend and the highest value plotted. A new tab shows how long it has been observed until it has about 15 minutes of continuous samples. |
 | When do I get an alert? | TabMemory compares the 20th-percentile memory reading in three consecutive five-minute windows. If it rises in each window and the third exceeds the first by at least **100 MB** and **20%**, a sustained-growth alert appears. Change either threshold under **更多选项 → 增长提醒设置** (More options → Growth alert settings). |
