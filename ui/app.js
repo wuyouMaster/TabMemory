@@ -31,6 +31,7 @@
   });
   const compactButton = $('#compact');
   const orb = $('#orb');
+  const orbTooltip = $('#orb-tooltip');
   const sortButtons = [...document.querySelectorAll('[data-sort]')];
   const invoke = window.__TAURI__?.core?.invoke;
   const sizes = ['B', 'KB', 'MB', 'GB', 'TB'];
@@ -430,8 +431,7 @@
     $('#orb-status').textContent = orbStatus;
     const reading = measured.length ? '已测标签页占用 ' + amount + ' ' + suffix + '。' : '';
     const alertDescription = state === 'alert' ? alerts + ' 项内存持续增长。' : '';
-    const orbDescription = reading + status + '。' + alertDescription + '点击展开，拖动移动。';
-    orb.title = orbDescription;
+    const orbDescription = reading + status + '。' + alertDescription;
     orb.setAttribute('aria-label', orbDescription);
     const validTime = time && Number.isFinite(time.getTime());
     $('#sample-time').textContent = validTime ? '上次采样 ' + time.toLocaleTimeString('zh-CN', { hour12: false }) : '等待采样';
@@ -497,6 +497,33 @@
     if (!open && restoreFocus) menuButton.focus();
   }
 
+  let orbHintTimer = 0;
+  let orbHintDismissed = false;
+  function hideOrbHint() {
+    clearTimeout(orbHintTimer);
+    orbHintTimer = 0;
+    orbTooltip.hidden = true;
+  }
+  function showOrbHint(delay = 350) {
+    hideOrbHint();
+    if (!compact || changePending || orbHintDismissed || document.hidden) return;
+    orbHintTimer = setTimeout(() => {
+      orbHintTimer = 0;
+      if (compact && !changePending && !orbHintDismissed && !document.hidden &&
+          (orb.matches(':hover') || orb.matches(':focus-visible'))) orbTooltip.hidden = false;
+    }, delay);
+  }
+  function dismissOrbHint() { orbHintDismissed = true; hideOrbHint(); }
+  orb.addEventListener('pointerenter', event => { if (!event.buttons) showOrbHint(); });
+  orb.addEventListener('pointerleave', () => { orbHintDismissed = false; hideOrbHint(); });
+  orb.addEventListener('focus', () => {
+    orbHintDismissed = false;
+    if (orb.matches(':focus-visible')) showOrbHint(0);
+  });
+  orb.addEventListener('blur', hideOrbHint);
+  window.addEventListener('blur', hideOrbHint);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) hideOrbHint(); });
+
   sortButtons.forEach(button => button.addEventListener('click', () => {
     sort = button.dataset.sort;
     try { localStorage.setItem('memory-sort', sort); } catch {}
@@ -509,18 +536,21 @@
   document.addEventListener('keydown', event => {
     if (event.key === 'Escape' && !menu.hidden) { event.preventDefault(); showMenu(false, true); }
     else if (event.key === 'Escape' && settingsOpen && !compact) { event.preventDefault(); closeSettings(); }
+    else if (event.key === 'Escape' && compact) { event.preventDefault(); dismissOrbHint(); }
   });
   async function setCompact(next) {
     if (changePending || compact === next) return;
+    dismissOrbHint();
     changePending = true;
-    if (await runCommand('set_compact', { compact: next })) {
+    const changed = await runCommand('set_compact', { compact: next });
+    if (changed) {
       compact = next;
       showMenu(false);
       $('#message').hidden = true;
       render();
-      (compact ? orb : compactButton).focus({ preventScroll: true });
     }
     changePending = false;
+    if (changed) (compact ? orb : compactButton).focus({ preventScroll: true });
   }
   compactButton.addEventListener('click', () => setCompact(true));
   let dragOrigin = null;
@@ -539,6 +569,7 @@
 
   orb.addEventListener('pointerdown', event => {
     if (event.button !== 0 || !event.isPrimary) return;
+    dismissOrbHint();
     dragged = false;
     dragOrigin = { x: event.screenX, y: event.screenY, offsetX: event.clientX, offsetY: event.clientY };
     orb.setPointerCapture(event.pointerId);

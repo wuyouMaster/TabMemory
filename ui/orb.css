@@ -27,6 +27,30 @@
 }
 #orb > * { pointer-events: none; }
 #orb:active { cursor: grabbing; }
+#orb #orb-tooltip {
+  position: absolute;
+  z-index: 3;
+  bottom: calc(100% + 10px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: 132px;
+  padding: 7px 10px;
+  border: 1px solid rgb(255 255 255 / .9);
+  border-radius: 12px;
+  background: linear-gradient(135deg, #effcf8f5, #f1eefbf5);
+  box-shadow: 0 2px 9px #132f4326, inset 0 1px 0 #fff;
+  color: #183c48;
+  font-size: 11px;
+  line-height: 1.4;
+  text-align: center;
+  white-space: nowrap;
+  pointer-events: auto;
+  cursor: pointer;
+}
+#orb-tooltip strong { display: block; font-size: 12px; font-weight: 600; }
+#orb-tooltip > span { display: block; margin-top: 2px; color: #50636e; }
+/* Keep the hint open while the pointer crosses the gap from the orb. */
+#orb-tooltip::after { content: ""; position: absolute; inset: 100% 0 -12px; }
 .orb-aura {
   position: absolute;
   z-index: -1;
@@ -122,6 +146,7 @@
   50% { opacity: .9; transform: scale(1.04); }
 }
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  #orb #orb-tooltip { background: #f1f6f8; border-color: #637a85; }
   .orb-shell { background: #19343c; border: 1px solid #9eeedf; }
   #orb-status { opacity: 1; }
 }

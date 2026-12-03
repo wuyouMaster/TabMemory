@@ -30,7 +30,7 @@
   </svg>
   <main id="app" class="compact">
     <canvas id="orb-foam" aria-hidden="true"></canvas>
-    <button id="orb" type="button" aria-label="展开标签页内存" aria-expanded="false" aria-controls="workspace">
+    <button id="orb" type="button" aria-label="展开标签页内存" aria-describedby="orb-tooltip" aria-expanded="false" aria-controls="workspace">
       <span class="orb-aura" aria-hidden="true"></span>
       <span class="orb-shell" aria-hidden="true">
         <img src="assets/spirit.webp" width="512" height="512" alt="" draggable="false">
@@ -38,6 +38,7 @@
       </span>
       <span class="orb-reading"><span id="orb-value">—</span><small id="orb-unit"></small></span>
       <span id="orb-status">连接中</span>
+      <span id="orb-tooltip" role="tooltip" hidden><strong>点击展开标签页</strong><span>拖动调整位置</span></span>
     </button>
     <header class="topbar" data-tauri-drag-region>
       <div class="mark" data-tauri-drag-region aria-hidden="true"><svg><use href="#prism-mark"></use></svg></div>

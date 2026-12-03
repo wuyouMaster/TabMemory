@@ -19,7 +19,7 @@ The orb shows the total memory attributed to measured tabs. Small silver and lil
 
 - **Find high-memory tabs**: sort by current usage or 15-minute change, inspect trends, and count shared processes only once.
 - **Watch sustained growth**: compare low memory readings across three consecutive five-minute periods, with configurable alert thresholds.
-- **Keep it on your desktop**: drag to position, click to expand, hide from the tray, and adjust panel transparency. System Reduce Motion preferences are respected.
+- **Keep it on your desktop**: starts in the bottom-right corner, with a hover hint for clicking to expand or dragging to move. Hide from the tray and adjust panel transparency. System Reduce Motion preferences are respected.
 - **Process data locally**: built with Tauri 2 and a bundled Chrome extension. Samples, titles, and trends stay on your computer; trend history is cleared when the app quits.
 
 ## Quick start

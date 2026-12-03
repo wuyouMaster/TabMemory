@@ -15,7 +15,8 @@ use std::{
 use tauri::{
     menu::{Menu, MenuItem},
     tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
-    AppHandle, LogicalSize, Manager, PhysicalPosition, State, WebviewWindow, WindowEvent,
+    AppHandle, LogicalSize, Manager, PhysicalPosition, PhysicalRect, PhysicalSize, State,
+    WebviewWindow, WindowEvent,
 };
 
 const HOST: &str = "local.tabmemory.monitor";
@@ -27,6 +28,9 @@ const PANEL_MIN: LogicalSize<f64> = LogicalSize::new(320.0, 245.0);
 struct PanelLayout {
     compact: bool,
     expanded: LogicalSize<f64>,
+    // Distance from the expanded panel's bottom-right to the orb's bottom-right.
+    // Nonzero when an orb near the left or top edge couldn't expand fully in that direction.
+    orb_inset: LogicalSize<f64>,
 }
 
 struct Monitor {
@@ -222,10 +226,11 @@ fn resize_panel(
     window: &WebviewWindow,
     compact: bool,
     size: LogicalSize<f64>,
+    panel_min: LogicalSize<f64>,
 ) -> tauri::Result<()> {
     window.set_resizable(true)?;
     window.set_max_size(None::<LogicalSize<f64>>)?;
-    window.set_min_size(Some(if compact { ORB_SIZE } else { PANEL_MIN }))?;
+    window.set_min_size(Some(if compact { ORB_SIZE } else { panel_min }))?;
     window.set_size(size)?;
     if compact {
         window.set_max_size(Some(ORB_SIZE))?;
@@ -235,6 +240,81 @@ fn resize_panel(
         window.set_resizable(false)?;
     }
     Ok(())
+}
+
+fn expanded_bounds(
+    work: &PhysicalRect<i32, u32>,
+    scale: f64,
+) -> (LogicalSize<f64>, LogicalSize<f64>) {
+    let available = work.size.to_logical::<f64>(scale);
+    let minimum = LogicalSize::new(
+        PANEL_MIN.width.min(available.width),
+        PANEL_MIN.height.min(available.height),
+    );
+    (minimum, available)
+}
+
+fn clamp_to_work_area(
+    origin: PhysicalPosition<i32>,
+    size: PhysicalSize<u32>,
+    work: &PhysicalRect<i32, u32>,
+) -> PhysicalPosition<i32> {
+    let last_x = work
+        .position
+        .x
+        .saturating_add_unsigned(work.size.width.saturating_sub(size.width));
+    let last_y = work
+        .position
+        .y
+        .saturating_add_unsigned(work.size.height.saturating_sub(size.height));
+    PhysicalPosition::new(
+        origin.x.clamp(work.position.x, last_x),
+        origin.y.clamp(work.position.y, last_y),
+    )
+}
+
+fn initial_orb_position(work: &PhysicalRect<i32, u32>, scale: f64) -> PhysicalPosition<i32> {
+    // GTK can report a 0×0 outer size before the window is first shown.
+    let orb = ORB_SIZE.to_physical::<u32>(scale);
+    let inset = LogicalSize::new(48.0, 56.0).to_physical::<u32>(scale);
+    PhysicalPosition::new(
+        work.position.x.saturating_add_unsigned(
+            work.size
+                .width
+                .saturating_sub(orb.width)
+                .saturating_sub(inset.width),
+        ),
+        work.position.y.saturating_add_unsigned(
+            work.size
+                .height
+                .saturating_sub(orb.height)
+                .saturating_sub(inset.height),
+        ),
+    )
+}
+
+fn position_after_resize(
+    origin: PhysicalPosition<i32>,
+    before: PhysicalSize<u32>,
+    after: PhysicalSize<u32>,
+    inset: PhysicalSize<u32>,
+    work: Option<&PhysicalRect<i32, u32>>,
+) -> (PhysicalPosition<i32>, PhysicalSize<u32>) {
+    let axis = |pos: i32, from: u32, to: u32, inset: u32| {
+        let offset = inset.min(from.saturating_sub(to));
+        (i64::from(pos) + i64::from(from) - i64::from(to) - i64::from(offset))
+            .clamp(i64::from(i32::MIN), i64::from(i32::MAX)) as i32
+    };
+    let ideal = PhysicalPosition::new(
+        axis(origin.x, before.width, after.width, inset.width),
+        axis(origin.y, before.height, after.height, inset.height),
+    );
+    let actual = work.map_or(ideal, |work| clamp_to_work_area(ideal, after, work));
+    let inset = PhysicalSize::new(
+        actual.x.saturating_sub(ideal.x).max(0) as u32,
+        actual.y.saturating_sub(ideal.y).max(0) as u32,
+    );
+    (actual, inset)
 }
 
 #[tauri::command]
@@ -252,18 +332,28 @@ fn set_compact(
     let before = window.inner_size().map_err(|e| e.to_string())?;
     let old_size = before.to_logical::<f64>(scale);
     let origin = window.outer_position().ok();
-    let display = window.current_monitor().ok().flatten();
+    let display = window
+        .current_monitor()
+        .ok()
+        .flatten()
+        .or_else(|| window.primary_monitor().ok().flatten());
+    let work = display
+        .as_ref()
+        .map(|d| d.work_area())
+        .filter(|w| w.size.width > 0 && w.size.height > 0);
     let mut size = if compact { ORB_SIZE } else { layout.expanded };
-    if !compact {
-        if let Some(display) = &display {
-            let available = display.work_area().size.to_logical::<f64>(scale);
-            size.width = size.width.min(available.width).max(PANEL_MIN.width);
-            size.height = size.height.min(available.height).max(PANEL_MIN.height);
+    let mut panel_min = PANEL_MIN;
+    if let Some(work) = work {
+        let (minimum, available) = expanded_bounds(work, scale);
+        panel_min = minimum;
+        if !compact {
+            size.width = size.width.clamp(minimum.width, available.width);
+            size.height = size.height.clamp(minimum.height, available.height);
         }
     }
 
-    if let Err(err) = resize_panel(&window, compact, size) {
-        let _ = resize_panel(&window, layout.compact, old_size);
+    if let Err(err) = resize_panel(&window, compact, size, panel_min) {
+        let _ = resize_panel(&window, layout.compact, old_size, panel_min);
         if let Some(origin) = origin {
             let _ = window.set_position(origin);
         }
@@ -277,25 +367,15 @@ fn set_compact(
     }
     layout.compact = compact;
 
-    // Preserve the top-right corner. Wayland may leave all positioning to the compositor.
-    if let Some(mut origin) = origin {
-        let after = size.to_physical::<u32>(scale);
-        origin.x = (i64::from(origin.x) + i64::from(before.width) - i64::from(after.width))
-            .clamp(i64::from(i32::MIN), i64::from(i32::MAX)) as i32;
-        if let Some(display) = display {
-            let work = display.work_area();
-            let right = work
-                .position
-                .x
-                .saturating_add_unsigned(work.size.width.saturating_sub(after.width));
-            let bottom = work
-                .position
-                .y
-                .saturating_add_unsigned(work.size.height.saturating_sub(after.height));
-            origin.x = origin.x.clamp(work.position.x, right);
-            origin.y = origin.y.clamp(work.position.y, bottom);
+    let inset = layout.orb_inset.to_physical(scale);
+    layout.orb_inset = LogicalSize::new(0.0, 0.0);
+    if let Some(origin) = origin {
+        let (position, correction) =
+            position_after_resize(origin, before, size.to_physical(scale), inset, work);
+        // Wayland compositors may manage window placement themselves.
+        if window.set_position(position).is_ok() && !compact {
+            layout.orb_inset = correction.to_logical(scale);
         }
-        let _ = window.set_position(origin);
     }
     Ok(())
 }
@@ -382,6 +462,7 @@ fn main() {
                 layout: Mutex::new(PanelLayout {
                     compact: true,
                     expanded: LogicalSize::new(432.0, 520.0),
+                    orb_inset: LogicalSize::new(0.0, 0.0),
                 }),
                 settings_write: Mutex::new(()),
                 latest: Mutex::new(Ok(disconnected())),
@@ -432,28 +513,9 @@ fn main() {
             let window = app.get_webview_window("main").unwrap();
             #[cfg(not(target_os = "linux"))]
             window.set_resizable(false)?;
-            let config = app
-                .config()
-                .app
-                .windows
-                .iter()
-                .find(|w| w.label == window.label());
-            if let (Ok(Some(display)), Some(config)) = (window.primary_monitor(), config) {
-                let work = display.work_area();
-                let scale = display.scale_factor();
-                // GTK can report a 0×0 outer size before this window is first shown.
-                let panel = LogicalSize::new(config.width, config.height).to_physical::<u32>(scale);
-                let inset = (16.0 * scale).round() as u32;
-                let x = work
-                    .size
-                    .width
-                    .saturating_sub(panel.width)
-                    .saturating_sub(inset);
-                let y = work.size.height.saturating_sub(panel.height).min(inset);
-                let _ = window.set_position(PhysicalPosition::new(
-                    work.position.x + x as i32,
-                    work.position.y + y as i32,
-                ));
+            if let Ok(Some(display)) = window.primary_monitor() {
+                let position = initial_orb_position(display.work_area(), display.scale_factor());
+                let _ = window.set_position(position);
             }
             window.show()?;
             watch_collector(app.handle().clone());
@@ -480,4 +542,86 @@ fn main() {
         }
         _ => {}
     });
+}
+
+#[cfg(test)]
+mod position_tests {
+    use super::*;
+
+    fn area(x: i32, y: i32, width: u32, height: u32) -> PhysicalRect<i32, u32> {
+        PhysicalRect {
+            position: PhysicalPosition::new(x, y),
+            size: PhysicalSize::new(width, height),
+        }
+    }
+
+    #[test]
+    fn default_insets_and_expanded_corner_follow_work_area_and_scale() {
+        for scale in [1.0, 1.25, 2.0] {
+            let work = area(-2500, -120, 2040, 1440);
+            let orb = ORB_SIZE.to_physical::<u32>(scale);
+            let panel = LogicalSize::new(432.0, 520.0).to_physical::<u32>(scale);
+            let initial = initial_orb_position(&work, scale);
+            assert_eq!(
+                initial.x + orb.width as i32,
+                -460 - (48.0 * scale).round() as i32
+            );
+            assert_eq!(
+                initial.y + orb.height as i32,
+                1320 - (56.0 * scale).round() as i32
+            );
+            let zero = PhysicalSize::new(0, 0);
+            let (expanded, inset) = position_after_resize(initial, orb, panel, zero, Some(&work));
+            assert_eq!(inset, zero);
+            assert_eq!(
+                expanded.y + panel.height as i32,
+                initial.y + orb.height as i32
+            );
+            assert_eq!(
+                position_after_resize(expanded, panel, orb, inset, Some(&work)).0,
+                initial
+            );
+        }
+    }
+
+    #[test]
+    fn clamped_expansion_restores_dragged_orb_and_follows_moved_panel() {
+        let work = area(0, 24, 1280, 960);
+        let orb = PhysicalSize::new(160, 192);
+        let panel = PhysicalSize::new(432, 520);
+        let initial = PhysicalPosition::new(15, 37);
+        let (expanded, inset) =
+            position_after_resize(initial, orb, panel, PhysicalSize::new(0, 0), Some(&work));
+        assert_eq!(expanded, work.position);
+        assert_eq!(
+            position_after_resize(expanded, panel, orb, inset, Some(&work)).0,
+            initial
+        );
+        let moved = PhysicalPosition::new(expanded.x + 40, expanded.y + 55);
+        assert_eq!(
+            position_after_resize(moved, panel, orb, inset, Some(&work)).0,
+            PhysicalPosition::new(55, 92)
+        );
+    }
+
+    #[test]
+    fn tiny_work_area_uses_available_space() {
+        let work = area(-15, 85, 210, 200);
+        assert_eq!(
+            expanded_bounds(&work, 1.0),
+            (
+                LogicalSize::new(210.0, 200.0),
+                LogicalSize::new(210.0, 200.0)
+            )
+        );
+        assert_eq!(
+            initial_orb_position(&work, 1.0),
+            PhysicalPosition::new(-13, 85)
+        );
+        let smaller_than_orb = area(-5, 9, 120, 90);
+        assert_eq!(
+            initial_orb_position(&smaller_than_orb, 1.0),
+            smaller_than_orb.position
+        );
+    }
 }
