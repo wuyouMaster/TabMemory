@@ -223,11 +223,15 @@ fn resize_panel(
     compact: bool,
     size: LogicalSize<f64>,
 ) -> tauri::Result<()> {
-    // GTK needs the window to be resizable while changing its size.
     window.set_resizable(true)?;
+    window.set_max_size(None::<LogicalSize<f64>>)?;
     window.set_min_size(Some(if compact { ORB_SIZE } else { PANEL_MIN }))?;
     window.set_size(size)?;
     if compact {
+        window.set_max_size(Some(ORB_SIZE))?;
+        // GTK gives non-resizable WebKit windows a 200 px natural size.
+        // Equal minimum and maximum bounds keep the Linux orb exactly 112 px.
+        #[cfg(not(target_os = "linux"))]
         window.set_resizable(false)?;
     }
     Ok(())
@@ -426,6 +430,8 @@ fn main() {
                 })
                 .build(app)?;
             let window = app.get_webview_window("main").unwrap();
+            #[cfg(not(target_os = "linux"))]
+            window.set_resizable(false)?;
             let config = app
                 .config()
                 .app

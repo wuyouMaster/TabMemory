@@ -2,7 +2,7 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.65; stroke-linecap: roun
 .mix-track, .trend { stroke: none; }
 .icon-button svg { width: 18px; height: 18px; }
 .kind-icon {
-  --badge-ink: #285d54;
+  --badge-ink: #24574e;
   --badge-tint: 141 226 204;
   display: grid;
   place-items: center;
