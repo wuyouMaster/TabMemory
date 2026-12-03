@@ -2,62 +2,69 @@
 
 [简体中文](README.md) · **English**
 
-TabMemory lives on your macOS, Windows, or Linux desktop as a translucent orb. The 116-pixel orb sits in a transparent 160 × 192 pixel window with room for bubbles to drift upward. Its center shows the total memory used by measured Chrome tabs. Click the orb to see each tab’s usage and its trend over the last 15 minutes.
+A translucent desktop orb that helps you spot Chrome tabs whose memory keeps growing.
 
-![TabMemory’s transparent floating orb and expanded tab memory panel, both showing the same sample data](docs/images/tabmemory.webp)
+The orb shows the total memory attributed to measured tabs. Small silver and lilac bubbles rise from its sides and top, then disperse. Click to open a matching glass panel with per-tab readings and trends over the last 15 minutes.
 
-## Install
+![TabMemory’s orb and expanded panel with synthetic demonstration readings](docs/images/tabmemory.webp)
 
-You need **Google Chrome 120 or later**. Sign in to GitHub, open **Actions** in this repository, and select the workflow for your platform. Download the file from **Artifacts** on a successful run. Builds are available for 14 days. [GitHub’s download guide](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/download-workflow-artifacts)
+<details>
+<summary>Preview the bubble animation</summary>
 
-| Desktop | Workflow and download | Installation |
+![Clusters of fine bubbles rise and fade around the orb, with synthetic demonstration readings](docs/images/orb-foam.gif)
+
+</details>
+
+## Features
+
+- **Find high-memory tabs**: sort by current usage or 15-minute change, inspect trends, and count shared processes only once.
+- **Watch sustained growth**: compare low memory readings across three consecutive five-minute periods, with configurable alert thresholds.
+- **Keep it on your desktop**: drag to position, click to expand, hide from the tray, and adjust panel transparency. System Reduce Motion preferences are respected.
+- **Process data locally**: built with Tauri 2 and a bundled Chrome extension. Samples, titles, and trends stay on your computer; trend history is cleared when the app quits.
+
+## Quick start
+
+Requires **Google Chrome 120+**. The app interface is currently in Simplified Chinese. Download builds from GitHub Actions: sign in with an account that can access the repository, follow a workflow link below, open its latest successful run on `main`, and download its **Artifacts**. Artifacts are retained for 14 days.
+
+| System | Workflow | Download |
 | --- | --- | --- |
-| macOS 13+, Apple Silicon or Intel | **macOS CI** · `TabMemory-macOS-arm64.zip` or `TabMemory-macOS-x86_64.zip` | Unzip, move `TabMemory.app` to Applications, and open it. Downloaded builds use an ad-hoc signature and have no Apple notarization, so macOS may block the first launch. |
-| Windows 10/11, x64 | **Windows and Linux CI** · `TabMemory-Windows-x86_64-setup.exe` | Run the unsigned per-user installer and open TabMemory from Start. Requires the [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/en-us/microsoft-edge/webview2/). |
-| Linux, Ubuntu 24.04 Desktop, x86_64 or ARM64 | **Windows and Linux CI** · `TabMemory-Linux-amd64.deb` or `TabMemory-Linux-arm64.deb` | Run `sudo apt install "./TabMemory-Linux-$(dpkg --print-architecture).deb"` in the download directory, then open TabMemory from the applications menu. |
+| macOS 13+ · Apple Silicon | [macOS CI](https://github.com/wuyouMaster/TabMemory/actions/workflows/macos-ci.yml) | `TabMemory-macOS-arm64.zip` |
+| macOS 13+ · Intel | [macOS CI](https://github.com/wuyouMaster/TabMemory/actions/workflows/macos-ci.yml) | `TabMemory-macOS-x86_64.zip` |
+| Windows 10/11 · x64 | [Windows and Linux CI](https://github.com/wuyouMaster/TabMemory/actions/workflows/desktop-ci.yml) | `TabMemory-Windows-x86_64-setup.exe` |
+| Ubuntu 24.04 Desktop · x86_64 / ARM64 | [Windows and Linux CI](https://github.com/wuyouMaster/TabMemory/actions/workflows/desktop-ci.yml) | `TabMemory-Linux-amd64.deb` / `TabMemory-Linux-arm64.deb` |
 
-To build from source, run the appropriate command from the repository root. macOS requires the Xcode Command Line Tools. Windows needs Rust (MSVC), Visual Studio C++ Build Tools, the Windows SDK, PowerShell 7.4+, and Inno Setup 6.3+. Linux needs Rust and the GTK/WebKitGTK development packages. The [development guide (in Chinese)](docs/development.md) lists the package names and output paths.
+1. **Install and launch**: on macOS, unzip and move the app to Applications. On Windows, run the installer. On Ubuntu, run `sudo apt install "./TabMemory-Linux-$(dpkg --print-architecture).deb"` from the download directory. macOS builds use an ad-hoc signature without Apple notarization; Windows installers are unsigned and require the [WebView2 Runtime](https://developer.microsoft.com/en-us/microsoft-edge/webview2/).
+2. **Load the Chrome extension**: click the orb to open connection setup, then select **打开扩展文件夹** (Open extension folder). Go to `chrome://extensions/`, enable **Developer mode**, choose **Load unpacked**, and select that folder. Default paths are listed below.
+3. **Start monitoring**: open a regular web page and wait for the panel to show **Chrome 已连接** (Chrome connected) and the tab list. Select **15 分钟增量** (15-minute change) to inspect growth. Load the extension separately in each Chrome profile you want to monitor.
 
-| macOS | Windows (PowerShell) | Linux |
-| --- | --- | --- |
-| `bash scripts/build-macos.sh --bootstrap` | `pwsh -File scripts/build-windows.ps1` | `bash scripts/build-linux.sh` |
-
-## Connect Chrome
-
-The app interface is in Simplified Chinese. The steps below include the labels you’ll see.
-
-1. Open TabMemory. In the Chrome profile you want to monitor, go to `chrome://extensions/` and turn on **Developer mode**.
-2. On first connection, click the orb labeled **待连接** (waiting to connect). This opens **扩展连接设置** (extension setup), where you can see the extension path or click **打开扩展文件夹** (open extension folder). In Chrome, click **Load unpacked** and select that folder. These are the default locations.
-
-   | System | Extension folder |
-   | --- | --- |
-   | macOS | `~/Library/Application Support/TabMemory/extension` |
-   | Windows | `%LOCALAPPDATA%\TabMemory\extension` |
-   | Linux | `~/.local/share/TabMemory/extension`, or `$XDG_DATA_HOME/TabMemory/extension` when set |
-
-3. Open a regular web page. When the floating window shows **Chrome 已连接** (Chrome connected), you can view its readings. Repeat the extension setup for each Chrome profile you want to monitor.
-
-## Read the floating window
-
-| What do you want to know? | Where to look |
+| System | Default extension folder |
 | --- | --- |
-| What does the glow mean? | Mint means monitoring is active. An amber glow and a count beneath the orb indicate sustained-growth alerts. A muted blue-gray glow with **待连接** (waiting to connect) or **待更新** (waiting for an update) marks a pending connection or sample. |
-| Can I reduce the orb’s motion? | Small bubbles gently rise and fade around the orb. Enable your system’s Reduce Motion setting to stop the bubbles, floating, and breathing animations. Memory monitoring continues as usual. |
-| Which tab uses the most memory? | The top bar shows the total for measured tabs. The list starts out sorted by current usage (当前占用). A renderer shared by several tabs counts once. Expand its group to see which tabs use it. |
-| Which tab keeps growing? | Select **15 分钟增量** (15-minute change) and click a tab title to see its trend and the highest value plotted. A new tab shows how long it has been observed until it has about 15 minutes of continuous samples. |
-| When do I get an alert? | TabMemory compares the 20th-percentile memory reading in three consecutive five-minute windows. If it rises in each window and the third exceeds the first by at least **100 MB** and **20%**, a sustained-growth alert appears. Change either threshold under **更多选项 → 增长提醒设置** (More options → Growth alert settings). |
-| How do I tuck the window into a corner? | Drag the orb into place. Click it to expand the panel, then click **收成精灵球** (collapse to orb) at the top right to tuck it away. You can also drag the panel by its top bar, or hide and show the window from the menu bar or system tray. In the expanded window, open **更多选项** (More options) to adjust background transparency. On Linux, the desktop environment controls positioning and always-on-top behavior. |
+| macOS | `~/Library/Application Support/TabMemory/extension` |
+| Windows | `%LOCALAPPDATA%\TabMemory\extension` |
+| Linux | `~/.local/share/TabMemory/extension`, or `$XDG_DATA_HOME/TabMemory/extension` when set |
 
-macOS reports each process’s **physical footprint**, Windows reports **Private Bytes** (private committed memory), and Linux reports **resident set size (RSS)**. Compare trends on the same platform. On Linux, the same physical memory page can contribute to more than one process’s RSS. A sustained-growth alert helps you choose a page to investigate. To find out which JavaScript objects retain memory, open the **Memory** panel in Chrome DevTools for that page. Tab titles and samples are processed on your computer. Quitting TabMemory clears the trend history.
+In the expanded panel, **收成精灵球** collapses it back to the orb. **更多选项** (More options) contains **背景透明度** (Background transparency, 0–90%), **增长提醒设置** (Growth alert settings), and **扩展连接设置** (Extension setup). The default alert requires a rise of at least **100 MB and 20%** across the three periods. New or reset histories need about 15 minutes of continuous samples.
 
-## Troubleshooting
+If the app remains disconnected, confirm that the extension is enabled in the current profile and click its toolbar icon to reconnect. If the app was moved, reopen it from the new location. Linux positioning, always-on-top behavior, and tray support depend on the desktop environment; sandboxed browser packages may need additional native-host integration.
 
-- **The window still says 等待 Chrome 扩展 (Waiting for Chrome extension).** Check that TabMemory is running and the extension is enabled in the current Chrome profile. Click the extension icon to reconnect. If you moved the app, reopen it from its new location so Chrome can find the native messaging host. If the connection stopped working after a Chrome update on macOS, see the [process path troubleshooting notes (in Chinese)](docs/development.md#chrome-更新后的进程路径).
-- **A tab has no individual reading.** Check **休眠标签页** (discarded tabs), **暂无单独读数** (no individual reading), and the member lists in shared renderer groups. The browser and GPU processes appear under **其他 Chrome 进程** (other Chrome processes). [How TabMemory attributes memory to tabs (in Chinese)](docs/architecture.md)
+## Understanding the readings
 
-## Development
+The orb and panel total include **exclusive and shared memory attributed to measured tabs**. Browser, GPU, and other unattributed processes appear separately under **其他 Chrome 进程** (Other Chrome processes). macOS reports physical footprint, Windows reports Private Bytes, and Linux reports RSS; absolute values are not directly comparable across platforms.
 
-- The [development guide (in Chinese)](docs/development.md) covers local builds, three ways to test, versioning, and the first push to GitHub.
-- The [architecture and privacy guide (in Chinese)](docs/architecture.md) traces data from the Chrome extension through Native Messaging and the platform’s collector to the Tauri window.
-- The [macOS](.github/workflows/macos-ci.yml) and [Windows and Linux](.github/workflows/desktop-ci.yml) workflows build and check the packages on pushes, pull requests, and manual runs.
-- The translucent orb artwork and Geist variable font ship with the app for offline use. Geist renders Latin text and numeric readings. Chinese text uses the system font. [Font source and license](ui/assets/fonts/SOURCES.txt) · [Artwork notes (in Chinese)](docs/development.md#界面素材)
+A sustained-growth alert identifies a page worth investigating; it does not establish a memory leak. Use Chrome DevTools’ Memory panel to find the objects retaining memory. The [architecture guide (Chinese)](docs/architecture.md) explains attribution, sampling, and privacy in detail.
+
+## Documentation
+
+Both READMEs provide an introduction and quick start. The detailed guides below are currently in **Simplified Chinese**.
+
+| Goal | Guide |
+| --- | --- |
+| Install, connect Chrome, adjust the window and alerts | [Usage](docs/usage.md) |
+| Resolve connection, reading, or display issues | [Troubleshooting](docs/troubleshooting.md) |
+| Understand data flow, metrics, and local storage | [Architecture and privacy](docs/architecture.md) |
+| Build from source, test, maintain versions and CI | [Development](docs/development.md) |
+| Modify the orb, foam animation, and glass panel | [UI and animation](docs/ui.md) |
+
+[Documentation index](docs/README.md) · [macOS workflow](.github/workflows/macos-ci.yml) · [Windows / Linux workflow](.github/workflows/desktop-ci.yml)
+
+The Geist font and translucent orb artwork ship with the app for offline use. [Font source and license](ui/assets/fonts/SOURCES.txt) · [Artwork notes (Chinese)](docs/ui.md)

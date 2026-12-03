@@ -1,0 +1,99 @@
+# 使用指南
+
+[项目首页](../README.md) · [文档导航](README.md) · [问题排查](troubleshooting.md)
+
+本页按首次安装到日常使用的顺序说明操作。应用界面目前为简体中文。
+
+## 安装应用
+
+需要 **Google Chrome 120 或更新版本**。当前打包目标为 macOS 13+（Apple Silicon / Intel）、Windows 10/11 x64，以及 Ubuntu 24.04 桌面版（x86_64 / ARM64）。其他 Linux 发行版可参考[开发指南](development.md)从源码构建，运行库与桌面行为需在目标环境验证。
+
+### 下载
+
+登录有仓库访问权限的 GitHub 账号，点击下表的工作流链接，选择 `main` 分支上最新的成功运行，在页面下方 **Artifacts** 下载。产物保留 14 天，过期后需重新运行工作流或从源码构建。工作流不会自动发布 GitHub Release。
+
+| 系统 | 工作流 | 文件 |
+| --- | --- | --- |
+| macOS · Apple Silicon | [macOS CI](https://github.com/wuyouMaster/TabMemory/actions/workflows/macos-ci.yml) | `TabMemory-macOS-arm64.zip` |
+| macOS · Intel | [macOS CI](https://github.com/wuyouMaster/TabMemory/actions/workflows/macos-ci.yml) | `TabMemory-macOS-x86_64.zip` |
+| Windows · x64 | [Windows and Linux CI](https://github.com/wuyouMaster/TabMemory/actions/workflows/desktop-ci.yml) | `TabMemory-Windows-x86_64-setup.exe` |
+| Ubuntu · x86_64 | [Windows and Linux CI](https://github.com/wuyouMaster/TabMemory/actions/workflows/desktop-ci.yml) | `TabMemory-Linux-amd64.deb` |
+| Ubuntu · ARM64 | [Windows and Linux CI](https://github.com/wuyouMaster/TabMemory/actions/workflows/desktop-ci.yml) | `TabMemory-Linux-arm64.deb` |
+
+### 安装与启动
+
+| 系统 | 操作 |
+| --- | --- |
+| macOS | 解压后将 `TabMemory.app` 移到「应用程序」再打开。构建使用 ad-hoc 签名，未经 Apple 公证；如系统拦截，按[问题排查](troubleshooting.md)处理。 |
+| Windows | 运行安装包，默认安装到 `%LOCALAPPDATA%\Programs\TabMemory`，然后从开始菜单启动。安装包未签名，程序需要 [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/en-us/microsoft-edge/webview2/)。 |
+| Ubuntu | 在下载目录执行下方命令，再从应用菜单启动。包安装到 `/opt/tabmemory`。 |
+
+```sh
+sudo apt install "./TabMemory-Linux-$(dpkg --print-architecture).deb"
+```
+
+Linux 推荐使用常规桌面版 Google Chrome。Snap、Flatpak 等隔离封装对 Native Messaging 的支持取决于其配置；Wayland 下窗口位置、置顶和托盘行为取决于桌面环境。
+
+## 连接 Chrome
+
+1. 启动 TabMemory，点击显示「待连接」的精灵球，进入连接设置。以后也可从「更多选项 → 扩展连接设置」进入。
+2. 在要监测的 Chrome 配置中打开 `chrome://extensions/`，开启「开发者模式」。
+3. 在应用里点「打开扩展文件夹」，然后回到 Chrome，点「加载已解压的扩展程序」，选择该文件夹。也可直接输入应用显示的路径。
+4. 打开一个普通网页，等待面板显示「Chrome 已连接」。多 Chrome 配置需分别加载一次扩展。
+
+| 系统 | 默认扩展目录 |
+| --- | --- |
+| macOS | `~/Library/Application Support/TabMemory/extension` |
+| Windows | `%LOCALAPPDATA%\TabMemory\extension` |
+| Linux | `~/.local/share/TabMemory/extension`；设置了 `XDG_DATA_HOME` 时为 `$XDG_DATA_HOME/TabMemory/extension`。 |
+
+首次启动后应用会准备扩展文件。请加载应用提供的目录，便于后续升级同步。扩展不监测无痕标签页。
+
+## 精灵球与窗口
+
+| 操作或状态 | 效果 |
+| --- | --- |
+| 点击球体 | 展开标签页列表；首次连接前打开连接设置。 |
+| 拖动球体或面板顶栏 | 移动窗口；展开后也可拖动边缘调整面板大小。 |
+| 面板右上角「收成精灵球」 | 收起为球体，继续监测。 |
+| 「更多选项 → 隐藏悬浮窗」 | 隐藏窗口，后台采集继续；从菜单栏或系统托盘的 TabMemory 菜单重新显示。 |
+| 「退出应用」 | 结束监测并清除本次趋势历史。 |
+| 薄荷色光晕 | 正常监测，球心显示已测标签页的合计。 |
+| 琥珀色光晕与增长项数 | 有页面或共享组触发持续增长提醒。 |
+| 灰蓝色与「待连接」「待更新」 | 等待连接或新采样。持续不恢复时查看[问题排查](troubleshooting.md)。 |
+
+精灵球直径为 **116 逻辑像素**，位于 **160 × 192** 的透明窗口中，上方和两侧为泡沫留出空间。银白、淡紫色的小气泡成簇上浮、散开并消失。点击展开后，球体与泡沫退出显示，面板直接呈现读数。
+
+## 查看内存与趋势
+
+1. **找高占用**：列表默认按「当前占用」排序。点击页面标题，查看趋势详情和图中高低值。
+2. **找持续增长**：切换到「15 分钟增量」。积累不足时显示已观察时长，约 15 分钟连续采样后才有完整增量。
+3. **查看共享归属**：共享进程按关联页面分组，展开成员列表查看相关标签页，不会给每个成员重复计入整个进程。
+
+球心和面板合计只包含已测标签页的独占与共享读数。列表下方另有「休眠标签页」「暂无单独读数」和「其他 Chrome 进程」。缺失值不代表 0，只有共享进程的标签页也可能没有独占读数。
+
+macOS 的口径是 physical footprint，Windows 是 Private Bytes，Linux 是 RSS。标签页导航、更换渲染进程或采样中断会重新累计对应趋势。详细规则见[架构与隐私](architecture.md)。
+
+## 调整透明度与动效
+
+展开面板后，打开「更多选项 → 背景透明度」：范围为 **0–90%**，每次调整 5%，默认 60%；数值越高，背景越透明。设置在本机保存，重新启动会保留。文字保持清晰显示，实际观感也会受桌面壁纸影响。
+
+开启系统「减少动态效果」后，气泡、浮动和呼吸动画会停用，监测继续。系统 WebView 报告「减少透明度」偏好时，应用会加强背景并禁用透明度滑杆，显示「系统已减少透明度」。
+
+## 配置增长提醒
+
+在「更多选项 → 增长提醒设置」调整两项阈值，保存后从下一次采样生效。默认同时满足：
+
+- 最近 15 分钟分成三个连续 5 分钟时段，每段的内存低位依次升高；
+- 最后一段的低位比第一段至少增加 **100 MB**；
+- 同时至少增加 **20%**。
+
+低位取每段读数的第 20 百分位，用于减少短时尖峰的影响。该提醒表示值得进一步观察，并不证明内存泄露；正常加载和缓存增长也可能触发。确认具体保留对象需在 Chrome DevTools 的 Memory 面板中分析。
+
+## 升级
+
+退出当前应用，安装新构建并从最终安装位置打开。应用会同步随包扩展并刷新 Chrome 本机通信注册。如果本次更新包含扩展变更，在各 Chrome 配置的 `chrome://extensions/` 中点扩展的重新加载按钮。
+
+应用版本与扩展版本独立维护，不要求版本号一致。透明度、排序和增长阈值保留；趋势仅在运行内存中保存，重启后重新累计。
+
+下一步：[按症状排查](troubleshooting.md) · [了解测量原理与隐私](architecture.md)

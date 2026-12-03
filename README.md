@@ -2,60 +2,59 @@
 
 **简体中文** · [English](README.en.md)
 
-TabMemory 在 macOS、Windows 和 Linux 桌面上显示一颗透明精灵球。球体直径为 116 像素，160 × 192 像素的透明窗口为上浮气泡留出空间。球心显示已测 Chrome 标签页的内存总占用。点击球体即可展开列表，查看各标签页的读数和近 15 分钟的趋势。
+一颗住在桌面上的透明精灵球，帮你发现 Chrome 中持续占用内存的标签页。
 
-![TabMemory 的透明悬浮球与展开后的标签页内存面板，使用同一组合成读数](docs/images/tabmemory.webp)
+球心显示已测标签页的内存合计，银白、淡紫色的细泡从两侧与上方涌出、散开。点击球体，展开同一玻璃风格的列表，查看每个页面的占用和最近 15 分钟的趋势。
 
-## 安装
+![TabMemory 精灵球与展开面板，使用合成演示读数](docs/images/tabmemory.webp)
 
-需要 **Google Chrome 120 或更高版本**。在 GitHub 登录后，打开本仓库的 **Actions**，选择下表中的工作流，在成功运行的 **Artifacts** 中下载对应文件。构建产物保留 14 天。 [GitHub 下载说明](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/download-workflow-artifacts)
+<details>
+<summary>查看精灵球气泡动效</summary>
 
-| 桌面系统 | 工作流和下载文件 | 安装方法 |
+![精灵球周围的细泡成簇上浮并逐渐消散，使用合成演示读数](docs/images/orb-foam.gif)
+
+</details>
+
+## 能做什么
+
+- **快速找出高占用页面**：按当前内存或 15 分钟增量排序，展开查看趋势；共享进程只计一次。
+- **留意持续增长**：比较连续三个 5 分钟时段的内存低位，达到可配置阈值时提醒。
+- **轻量桌面陪伴**：拖动定位、点击展开、托盘隐藏；背景透明度可调，支持系统减少动态效果。
+- **本机处理**：基于 Tauri 2，连接随应用提供的 Chrome 扩展。采样、标题和趋势在本机处理，退出后清除趋势历史。
+
+## 快速上手
+
+需要 **Google Chrome 120+**，应用界面目前为简体中文。安装包通过 GitHub Actions 分发：登录有仓库访问权限的 GitHub 账号，点击下表的工作流，选择 `main` 分支上最新的成功运行，在 **Artifacts** 下载对应文件。产物保留 14 天。
+
+| 系统 | 工作流 | 下载文件 |
 | --- | --- | --- |
-| macOS 13+，Apple Silicon 或 Intel | **macOS CI** · `TabMemory-macOS-arm64.zip` 或 `TabMemory-macOS-x86_64.zip` | 解压，把 `TabMemory.app` 移到「应用程序」再打开。下载的构建使用 ad-hoc 签名，未经 Apple 公证，首次启动可能被拦截。 |
-| Windows 10/11，x64 | **Windows and Linux CI** · `TabMemory-Windows-x86_64-setup.exe` | 这是当前用户的未签名安装包。安装完成后，在开始菜单打开 TabMemory。需要 [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/en-us/microsoft-edge/webview2/)。 |
-| Linux，Ubuntu 24.04 桌面版，x86_64 或 ARM64 | **Windows and Linux CI** · `TabMemory-Linux-amd64.deb` 或 `TabMemory-Linux-arm64.deb` | 在下载目录执行 `sudo apt install "./TabMemory-Linux-$(dpkg --print-architecture).deb"`，然后从应用菜单打开 TabMemory。 |
+| macOS 13+ · Apple Silicon | [macOS CI](https://github.com/wuyouMaster/TabMemory/actions/workflows/macos-ci.yml) | `TabMemory-macOS-arm64.zip` |
+| macOS 13+ · Intel | [macOS CI](https://github.com/wuyouMaster/TabMemory/actions/workflows/macos-ci.yml) | `TabMemory-macOS-x86_64.zip` |
+| Windows 10/11 · x64 | [Windows and Linux CI](https://github.com/wuyouMaster/TabMemory/actions/workflows/desktop-ci.yml) | `TabMemory-Windows-x86_64-setup.exe` |
+| Ubuntu 24.04 桌面版 · x86_64 / ARM64 | [Windows and Linux CI](https://github.com/wuyouMaster/TabMemory/actions/workflows/desktop-ci.yml) | `TabMemory-Linux-amd64.deb` / `TabMemory-Linux-arm64.deb` |
 
-从源码构建时，在仓库根目录执行对应命令。构建前的依赖安装步骤见[开发指南](docs/development.md)。
+1. **安装并打开应用**：macOS 解压后将应用移入「应用程序」；Windows 运行安装包；Ubuntu 在下载目录执行 `sudo apt install "./TabMemory-Linux-$(dpkg --print-architecture).deb"`。macOS 构建未经公证，Windows 安装包未签名且需要 WebView2 Runtime；详见[安装说明](docs/usage.md#安装应用)。
+2. **加载 Chrome 扩展**：点击精灵球进入连接设置，点「打开扩展文件夹」。在 `chrome://extensions/` 开启「开发者模式」，用「加载已解压的扩展程序」选择该文件夹。
+3. **开始观察**：打开普通网页，等待面板显示「Chrome 已连接」及标签页列表。选择「15 分钟增量」观察长期变化。多 Chrome 配置需分别加载扩展。
 
-| macOS | Windows（PowerShell） | Linux |
-| --- | --- | --- |
-| `bash scripts/build-macos.sh --bootstrap` | `pwsh -File scripts/build-windows.ps1` | `bash scripts/build-linux.sh` |
+更多操作见[使用指南](docs/usage.md)；一直待连接或有页面缺少读数时，查看[问题排查](docs/troubleshooting.md)。
 
-## 连接 Chrome
+## 如何理解读数
 
-1. 启动 TabMemory。在需要监测的 Chrome 配置中打开 `chrome://extensions/`，开启「开发者模式」。
-2. 首次连接时，点击显示「待连接」的精灵球，进入「扩展连接设置」。在这里查看本机扩展路径，或点「打开扩展文件夹」。回到 Chrome，点「加载已解压的扩展程序」并选择这个文件夹。默认路径如下。
+球心和面板合计是**已测标签页的独占与共享内存之和**，不包含列在「其他 Chrome 进程」中的浏览器主进程、GPU 等。macOS 使用 physical footprint，Windows 使用 Private Bytes，Linux 使用 RSS；三者的绝对值不宜直接比较。
 
-   | 系统 | 扩展文件夹 |
-   | --- | --- |
-   | macOS | `~/Library/Application Support/TabMemory/extension` |
-   | Windows | `%LOCALAPPDATA%\TabMemory\extension` |
-   | Linux | `~/.local/share/TabMemory/extension`（设置了 `XDG_DATA_HOME` 时位于该目录的 `TabMemory/extension` 下） |
+持续增长提醒用于筛选值得检查的页面，不能单独证明内存泄露。定位具体对象仍需 Chrome DevTools 的 Memory 面板。完整的归属规则、采样方法与隐私边界见[架构说明](docs/architecture.md)。
 
-3. 打开一个普通网页。悬浮窗显示「Chrome 已连接」后即可查看读数。使用多个 Chrome 配置时，在每个需要监测的配置里各加载一次。
+## 文档导航
 
-## 读懂悬浮窗
-
-| 你想知道什么 | 在哪里看 |
+| 我想…… | 文档 |
 | --- | --- |
-| 精灵球的颜色代表什么？ | 薄荷色表示正在监测。出现持续增长提醒时，光晕变为琥珀色，球下显示增长项数。灰蓝色与「待连接」或「待更新」表示正在等待连接或新采样。 |
-| 可以减少精灵球的动效吗？ | 精灵球周围的小气泡会轻轻上浮、消散。开启系统的「减少动态效果」后，气泡、浮动和呼吸动画都会停用，内存监测照常运行。 |
-| 哪个页面占用最多？ | 顶栏显示已测标签页合计，列表默认按当前占用排序。共享进程单独计一次，展开可查看关联页面。 |
-| 哪个页面一直在涨？ | 切换到「15 分钟增量」，点页面名查看趋势和图中峰值。新打开的页面先显示观察时长，连续采样约 15 分钟后出现增量。 |
-| 什么情况会提醒？ | 连续三个 5 分钟时段的内存低位值依次升高，且首尾增长同时达到默认的 **100 MB** 和 **20%** 时，显示「持续增长」。阈值可在「更多选项 → 增长提醒设置」中修改。 |
-| 如何放在桌面角落？ | 拖动精灵球即可定位。点击球体展开，点击面板右上角的「收成精灵球」即可收起。面板展开时也可拖动顶栏。可通过菜单栏或系统托盘的 TabMemory 菜单隐藏或显示窗口。展开后的「更多选项」可调背景透明度。在 Linux 上，置顶和定位取决于桌面环境。 |
+| 安装、连接 Chrome、调整窗口和提醒 | [使用指南](docs/usage.md) |
+| 解决连接、读数或显示问题 | [问题排查](docs/troubleshooting.md) |
+| 理解数据流、内存口径与本机存储 | [架构与隐私](docs/architecture.md) |
+| 从源码构建、测试、维护版本和 CI | [开发与维护](docs/development.md) |
+| 修改精灵球、泡沫动画与透明面板 | [界面与动效](docs/ui.md) |
 
-macOS 显示进程的 **physical footprint**，Windows 显示**专用提交内存（Private Bytes）**，Linux 显示**驻留内存（RSS）**。比较增长时应使用同一平台的历史读数。Linux 的不同进程可以各自计入同一物理内存页。增长提醒适合筛选值得排查的页面。要定位网页中具体由哪些对象持有内存，可继续用 Chrome DevTools 的 Memory 面板分析。采样和标签页标题都在本机处理，退出应用会清除趋势记录。
+[完整文档目录](docs/README.md) · [macOS 工作流](.github/workflows/macos-ci.yml) · [Windows / Linux 工作流](.github/workflows/desktop-ci.yml)
 
-## 排查连接问题
-
-- 如果**一直显示「等待 Chrome 扩展」**，确认扩展已在当前 Chrome 配置中启用，TabMemory 正在运行。点击扩展图标可重连。如果移动过应用，从新位置重新打开一次，让 Chrome 找到通信程序。在 macOS 上，正式版 Chrome 更新后若仍连不上，可查阅开发指南中的[进程路径排查](docs/development.md#chrome-更新后的进程路径)。
-- 如果**有些页面没有读数**，查看「休眠标签页」「暂无单独读数」以及共享进程的关联页。浏览器主进程和 GPU 等列在「其他 Chrome 进程」。完整归属规则见[架构与隐私说明](docs/architecture.md)。
-
-## 开发与维护
-
-- [开发指南](docs/development.md)涵盖本地构建、三种测试方式、版本维护和 GitHub 首次上传。
-- [架构与隐私说明](docs/architecture.md)介绍 Chrome 扩展、Native Messaging、各平台的采集器与 Tauri 悬浮窗之间的数据流。
-- [macOS CI](.github/workflows/macos-ci.yml) 和 [Windows 与 Linux CI](.github/workflows/desktop-ci.yml) 在推送、拉取请求或手动触发时构建并检查各平台的安装包。
-- 界面内置 Geist 可变字体和透明精灵球插画，可离线显示。英文与读数使用 Geist，中文使用系统字体。[字体来源与授权](ui/assets/fonts/SOURCES.txt) · [插画生成记录](docs/development.md#界面素材)
+界面内置 Geist 字体与透明精灵球插画，离线可用。[字体来源与授权](ui/assets/fonts/SOURCES.txt) · [界面素材说明](docs/ui.md)
