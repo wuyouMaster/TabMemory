@@ -21,7 +21,7 @@ use tauri::{
 const HOST: &str = "local.tabmemory.monitor";
 const EXTENSION_ID: &str = "ehjpjmfjjeoecmchjbaejilbngiefcif";
 
-const ORB_SIZE: LogicalSize<f64> = LogicalSize::new(128.0, 152.0);
+const ORB_SIZE: LogicalSize<f64> = LogicalSize::new(160.0, 192.0);
 const PANEL_MIN: LogicalSize<f64> = LogicalSize::new(320.0, 245.0);
 
 struct PanelLayout {

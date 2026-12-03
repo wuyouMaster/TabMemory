@@ -3,7 +3,7 @@
 #app.compact {
   display: grid;
   place-items: end center;
-  padding-bottom: 10px;
+  padding-bottom: 12px;
   border: 0;
   border-radius: 0;
   box-shadow: none;
@@ -16,8 +16,8 @@
   display: block;
   position: relative;
   z-index: 1;
-  width: 92px;
-  height: 92px;
+  width: 116px;
+  height: 116px;
   border-radius: 50%;
   cursor: grab;
   touch-action: none;
@@ -33,7 +33,7 @@
   inset: 4%;
   border-radius: 50%;
   background: radial-gradient(circle, rgb(var(--orb-color) / .14), transparent 67%);
-  box-shadow: 0 0 12px rgb(var(--orb-color) / .12);
+  box-shadow: 0 0 15px rgb(var(--orb-color) / .12);
 }
 #orb-foam {
   display: none;
@@ -72,20 +72,20 @@
   text-shadow: 0 1px 4px #071e32, 0 0 8px #071e3288;
   font-variant-numeric: tabular-nums;
 }
-#orb-value { font-size: 21px; font-weight: 500; letter-spacing: -.06em; line-height: 1; }
-#orb-unit { font-size: 9px; font-weight: 500; letter-spacing: .08em; line-height: 1.7; }
+#orb-value { font-size: 26px; font-weight: 500; letter-spacing: -.06em; line-height: 1; }
+#orb-unit { font-size: 11px; font-weight: 500; letter-spacing: .08em; line-height: 1.7; }
 #orb-status {
   position: absolute;
   bottom: 0;
   left: 50%;
   transform: translateX(-50%);
-  max-width: 106px;
+  max-width: 130px;
   padding: 1px 6px;
   border: 1px solid rgb(var(--orb-color) / .15);
   border-radius: 8px;
   background: #10232ae8;
   color: #e0f6f4;
-  font-size: 9px;
+  font-size: 10px;
   white-space: nowrap;
   opacity: 0;
 }

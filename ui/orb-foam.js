@@ -34,19 +34,23 @@
     if (!app.classList.contains('compact')) return;
     const bounds = app.getBoundingClientRect();
     const ball = orb.getBoundingClientRect();
-    width = bounds.width;
-    height = bounds.height;
-    centerX = ball.left - bounds.left + ball.width / 2;
-    centerY = ball.top - bounds.top + ball.height / 2;
-    radius = ball.width / 2;
+    // Keep the flow in a stable coordinate system as the orb grows. Particle
+    // size, spacing and speed then scale together instead of bunching at its rim.
+    const geometryScale = ball.width / 92;
+    if (!geometryScale) return;
+    width = bounds.width / geometryScale;
+    height = bounds.height / geometryScale;
+    centerX = (ball.left - bounds.left + ball.width / 2) / geometryScale;
+    centerY = (ball.top - bounds.top + ball.height / 2) / geometryScale;
+    radius = ball.width / (2 * geometryScale);
     const scale = Math.min(window.devicePixelRatio || 1, 2);
-    const pixelsWide = Math.round(width * scale);
-    const pixelsHigh = Math.round(height * scale);
+    const pixelsWide = Math.round(bounds.width * scale);
+    const pixelsHigh = Math.round(bounds.height * scale);
     if (canvas.width !== pixelsWide || canvas.height !== pixelsHigh) {
       canvas.width = pixelsWide;
       canvas.height = pixelsHigh;
     }
-    context.setTransform(scale, 0, 0, scale, 0, 0);
+    context.setTransform(scale * geometryScale, 0, 0, scale * geometryScale, 0, 0);
   }
 
   function emit(side, progress) {
@@ -64,7 +68,7 @@
       y: centerY + Math.sin(angle) * rim,
       vx: -Math.sin(angle) * speed * direction + Math.cos(angle) * outward,
       vy: Math.cos(angle) * speed * direction + Math.sin(angle) * outward,
-      r: size < .7 ? random(.9, 1.55) : size < .95 ? random(1.6, 2.2) : random(2.4, 3.05),
+      r: size < .7 ? random(1.1, 1.7) : size < .95 ? random(1.8, 2.4) : random(2.6, 3.15),
       age: 0,
       life: random(2.6, 4.5),
       alpha: random(.58, .9),
@@ -136,7 +140,7 @@
       const edge = clamp(Math.min(p.x - r, width - p.x - r, p.y - r, height - p.y - r) / 5, 0, 1);
       const alpha = p.alpha * smooth(p.age / .2) * smooth((p.life - p.age) / 1.4) * edge;
       if (alpha < .015) continue;
-      context.lineWidth = r < 1.3 ? .6 : .75;
+      context.lineWidth = r < 1.5 ? .65 : .8;
       context.globalAlpha = alpha;
       context.strokeStyle = '#8f87a7';
       context.beginPath();
