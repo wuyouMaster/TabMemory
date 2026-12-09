@@ -177,6 +177,50 @@ fn read_snapshot(monitor: State<'_, Monitor>) -> Result<serde_json::Value, Strin
     monitor.latest.lock().unwrap().clone()
 }
 
+async fn detail_exchange(
+    support: PathBuf,
+    request: serde_json::Value,
+) -> Result<serde_json::Value, String> {
+    tauri::async_runtime::spawn_blocking(move || platform::send(&support, request))
+        .await
+        .map_err(|e| e.to_string())?
+        .map_err(|e| format!("无法联系本机采集器：{e}"))
+}
+
+#[tauri::command]
+async fn request_tab_detail(
+    row_id: String,
+    document_id: Option<String>,
+    monitor: State<'_, Monitor>,
+) -> Result<serde_json::Value, String> {
+    if row_id.is_empty() || row_id.len() > 512 {
+        return Err("无效的标签页标识".into());
+    }
+    if document_id.as_ref().is_some_and(|id| id.len() > 256) {
+        return Err("无效的页面文档标识".into());
+    }
+    detail_exchange(
+        monitor.support.clone(),
+        serde_json::json!({"type":"detail_request", "rowId":row_id, "documentId":document_id}),
+    )
+    .await
+}
+
+#[tauri::command]
+async fn read_tab_detail(
+    request_id: String,
+    monitor: State<'_, Monitor>,
+) -> Result<serde_json::Value, String> {
+    if request_id.is_empty() || request_id.len() > 128 {
+        return Err("无效的分析标识".into());
+    }
+    detail_exchange(
+        monitor.support.clone(),
+        serde_json::json!({"type":"detail_read", "requestId":request_id}),
+    )
+    .await
+}
+
 #[derive(serde::Serialize, serde::Deserialize)]
 struct AlertSettings {
     #[serde(rename = "growthMB")]
@@ -441,6 +485,8 @@ fn main() {
         }))
         .invoke_handler(tauri::generate_handler![
             read_snapshot,
+            request_tab_detail,
+            read_tab_detail,
             get_alert_settings,
             set_alert_settings,
             set_compact,

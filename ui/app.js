@@ -176,6 +176,10 @@
 
   const detailRows = new WeakMap();
 
+  function isDiagnosticPage(row) {
+    return row.kind === 'page' || row.kind === 'unknown';
+  }
+
   function detailPeriod(row) {
     if (!isSize(row.observedSeconds)) return isNumber(row.delta) ? '近 15 分钟' : '最近采样';
     const seconds = Math.min(900, Math.floor(row.observedSeconds));
@@ -202,7 +206,7 @@
     chart.toggleAttribute('hidden', !valid.length);
     const hint = panel.querySelector('.detail-hint');
     let note = '';
-    if (!valid.length) note = '正在等待第一个历史采样点。';
+    if (!valid.length) note = isSize(row.bytes) ? '正在等待第一个历史采样点。' : '暂无此页的独占进程内存趋势。';
     else if (valid.length === 1) note = '目前只有一个采样点。下一次采样后可查看变化。';
     else if (valid.length < values.length) note = '断开处缺少采样数据。';
     hint.textContent = note;
@@ -234,14 +238,33 @@
     members.id = 'memory-members-' + ++entryId;
     const detailToggle = el.querySelector('.detail-toggle');
     const detail = el.querySelector('.trend-detail');
+    const diagnostic = detail.querySelector('.diagnostics');
+    diagnostic.querySelector('.diagnostic-sample').addEventListener('click', () => {
+      const row = detailRows.get(el);
+      if (row && isDiagnosticPage(row)) {
+        tabDiagnostics.sample(diagnostic, row, invoke, bytes => formatSize(bytes).join(' '));
+      }
+    });
+    diagnostic.querySelector('.diagnostic-setup').addEventListener('click', openSetup);
     detail.id = 'memory-trend-' + entryId;
     const heading = detail.querySelector('.detail-heading');
     heading.id = detail.id + '-title';
     detail.setAttribute('aria-labelledby', heading.id);
     detailToggle.setAttribute('aria-controls', detail.id);
+    function closeDetail() {
+      detail.hidden = true;
+      detailToggle.setAttribute('aria-expanded', 'false');
+      detailToggle.focus({ preventScroll: true });
+      detailToggle.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    }
+    detail.querySelectorAll('.detail-close').forEach(button => {
+      button.setAttribute('aria-controls', detail.id);
+      button.addEventListener('click', closeDetail);
+    });
     detailToggle.addEventListener('click', () => {
       const row = detailRows.get(el);
-      if (!row || !isSize(row.bytes)) return;
+      if (!row || (!isSize(row.bytes) && !isDiagnosticPage(row))) return;
+      if (!detail.hidden) { closeDetail(); return; }
       detail.hidden = !detail.hidden;
       detailToggle.setAttribute('aria-expanded', String(!detail.hidden));
       if (!detail.hidden) paintTrendDetail(detail, row);
@@ -259,19 +282,25 @@
     const members = Array.isArray(row.members) ? row.members.filter(v => typeof v === 'string' && v) : [];
     const badge = describeRow(row, members);
     const title = row.title || (row.kind === 'shared' ? '共享进程' : '无标题');
+    const previous = detailRows.get(el);
     detailRows.set(el, row);
     const detailToggle = el.querySelector('.detail-toggle');
     const plainTitle = el.querySelector('.plain-title');
     const detail = el.querySelector('.trend-detail');
+    const diagnostic = detail.querySelector('.diagnostics');
+    if (previous && previous.documentId !== row.documentId) tabDiagnostics.reset(diagnostic);
+    const diagnosticPage = isDiagnosticPage(row);
+    diagnostic.hidden = !diagnosticPage;
     const hasReading = isSize(row.bytes);
-    detailToggle.hidden = !hasReading;
-    plainTitle.hidden = hasReading;
+    const hasDetail = hasReading || diagnosticPage;
+    detailToggle.hidden = !hasDetail;
+    plainTitle.hidden = hasDetail;
     detailToggle.querySelector('.detail-name').textContent = title;
     detailToggle.title = title;
-    detailToggle.setAttribute('aria-label', title + '，内存趋势');
+    detailToggle.setAttribute('aria-label', title + (diagnosticPage ? '，内存趋势与资源详情' : '，内存趋势'));
     plainTitle.textContent = title;
     plainTitle.title = title;
-    if (!hasReading) {
+    if (!hasDetail) {
       detail.hidden = true;
       detailToggle.setAttribute('aria-expanded', 'false');
     } else if (!detail.hidden) {
@@ -336,7 +365,11 @@
     const all = snapshot.rows;
     const validKeys = new Set(all.map(row => row.kind + ':' + row.id));
     for (const [k, el] of table) {
-      if (!validKeys.has(k)) { el.remove(); table.delete(k); }
+      if (!validKeys.has(k)) {
+        tabDiagnostics.reset(el.querySelector('.diagnostics'));
+        el.remove();
+        table.delete(k);
+      }
     }
     const measured = all.filter(isMeasuredTab);
     const exclusiveBytes = measured.reduce((sum, r) => sum + (r.kind === 'page' ? r.bytes : 0), 0);

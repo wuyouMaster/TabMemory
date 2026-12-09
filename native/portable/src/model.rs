@@ -8,6 +8,7 @@ pub(crate) struct Snapshot {
     #[serde(rename = "browserPID")]
     pub browser: u32,
     pub profile_id: String,
+    pub detail_version: Option<u32>,
     pub tabs: Vec<Tab>,
 }
 
@@ -16,8 +17,8 @@ pub(crate) struct Snapshot {
 pub(crate) struct Tab {
     pub id: i32,
     title: String,
-    discarded: bool,
-    document_id: Option<String>,
+    pub discarded: bool,
+    pub document_id: Option<String>,
     renderer_ids: BTreeSet<i32>,
     complete: bool,
 }
@@ -54,6 +55,8 @@ pub(crate) struct Row {
     id: String,
     title: String,
     pub kind: &'static str,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    document_id: Option<String>,
     bytes: Option<i64>,
     delta: Option<i64>,
     observed_seconds: Option<u64>,
@@ -198,6 +201,7 @@ pub(crate) fn attribute(
             row: Row {
                 id: key.clone(),
                 title: t.title.clone(),
+                document_id: t.document_id.clone(),
                 kind,
                 bytes: (!single.is_empty()).then(|| bytes(single)),
                 members,

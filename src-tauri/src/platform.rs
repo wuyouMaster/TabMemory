@@ -23,7 +23,7 @@ pub fn resources(_: &tauri::App) -> io::Result<PathBuf> {
 }
 
 #[cfg(any(target_os = "linux", windows))]
-pub use tabmemory_portable::{query, support_dir};
+pub use tabmemory_portable::{query, send, support_dir};
 
 #[cfg(target_os = "macos")]
 pub fn support_dir() -> io::Result<PathBuf> {
@@ -34,6 +34,11 @@ pub fn support_dir() -> io::Result<PathBuf> {
 
 #[cfg(target_os = "macos")]
 pub fn query(support: &Path) -> io::Result<serde_json::Value> {
+    send(support, serde_json::json!({"type": "read"}))
+}
+
+#[cfg(target_os = "macos")]
+pub fn send(support: &Path, request: serde_json::Value) -> io::Result<serde_json::Value> {
     use std::{
         io::{BufRead, BufReader, Read, Write},
         os::unix::net::UnixStream,
@@ -42,7 +47,9 @@ pub fn query(support: &Path) -> io::Result<serde_json::Value> {
     let mut stream = UnixStream::connect(support.join("monitor.sock"))?;
     stream.set_read_timeout(Some(Duration::from_secs(3)))?;
     stream.set_write_timeout(Some(Duration::from_secs(2)))?;
-    stream.write_all(b"{\"type\":\"read\"}\n")?;
+    let mut bytes = serde_json::to_vec(&request)?;
+    bytes.push(b'\n');
+    stream.write_all(&bytes)?;
     let mut line = String::new();
     BufReader::new(stream)
         .take(8 * 1024 * 1024)

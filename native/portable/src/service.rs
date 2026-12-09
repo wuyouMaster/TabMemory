@@ -1,4 +1,5 @@
 use super::{
+    detail::{DetailQueue, Owner},
     model::{attribute, Settings, Snapshot, Trends},
     process, query, read_json, send, support_dir, Endpoint, ENDPOINT, REQUEST_LIMIT,
 };
@@ -48,15 +49,23 @@ pub fn run_bridge() -> io::Result<()> {
     let mut input = io::stdin().lock();
     let mut output = io::stdout().lock();
     while let Some(body) = frame(&mut input)? {
-        let delivered = serde_json::from_slice::<Value>(&body)
+        let reply = serde_json::from_slice::<Value>(&body)
             .ok()
-            .filter(|v| v["type"] == "snapshot" && v["tabs"].is_array())
-            .is_some_and(|mut snapshot| {
-                snapshot["browserPID"] = browser.into();
-                snapshot["browserStart"] = start.into();
-                send(&support, snapshot).is_ok_and(|r| r["ok"] == true)
+            .filter(|message| {
+                matches!(message["type"].as_str(), Some("snapshot" | "detail_result"))
+            })
+            .and_then(|mut message| {
+                message["browserPID"] = browser.into();
+                message["browserStart"] = start.into();
+                send(&support, message).ok()
             });
-        let status = serde_json::to_vec(&json!({"type":"status","delivered":delivered}))?;
+        let delivered = reply.as_ref().is_some_and(|r| r["ok"] == true);
+        let commands = reply
+            .and_then(|mut r| r["commands"].take().as_array().cloned())
+            .unwrap_or_default();
+        let status = serde_json::to_vec(
+            &json!({"type":"status","delivered":delivered,"commands":commands}),
+        )?;
         output.write_all(&(status.len() as u32).to_ne_bytes())?;
         output.write_all(&status)?;
         output.flush()?;
@@ -64,15 +73,18 @@ pub fn run_bridge() -> io::Result<()> {
     Ok(())
 }
 
-struct Client {
-    snapshot: Snapshot,
-    start: u64,
-    received: Instant,
+pub(crate) const CLIENT_TTL: Duration = Duration::from_secs(35);
+
+pub(crate) struct Client {
+    pub snapshot: Snapshot,
+    pub start: u64,
+    pub received: Instant,
 }
 
 struct Monitor {
     clients: BTreeMap<(u32, String), Client>,
     trends: Trends,
+    details: DetailQueue,
     cached: Arc<Vec<u8>>,
     support: PathBuf,
 }
@@ -82,6 +94,7 @@ impl Monitor {
         Self {
             clients: BTreeMap::new(),
             trends: Trends::default(),
+            details: DetailQueue::default(),
             support: support.into(),
             cached: Arc::new(
                 b"{\"updatedAt\":0,\"connected\":false,\"tabCount\":0,\"rows\":[]}\n".to_vec(),
@@ -89,38 +102,72 @@ impl Monitor {
         }
     }
 
-    fn put(&mut self, request: Value) -> bool {
+    fn snapshot(&mut self, request: Value, now: Instant) -> Value {
         let expected = request["browserStart"].as_u64();
         let Ok(snapshot) = serde_json::from_value::<Snapshot>(request) else {
-            return false;
+            return json!({"ok":false});
         };
         if !snapshot.valid() {
-            return false;
+            return json!({"ok":false});
         }
         let Some(start) = process::live_browser_start(snapshot.browser) else {
-            return false;
+            return json!({"ok":false});
         };
         if expected.is_some_and(|old| old != start) {
-            return false;
+            return json!({"ok":false});
         }
         let key = (snapshot.browser, snapshot.profile_id.clone());
         if !self.clients.contains_key(&key) && self.clients.len() >= 128 {
-            return false;
+            return json!({"ok":false});
         }
         self.clients.insert(
-            key,
+            key.clone(),
             Client {
                 snapshot,
                 start,
-                received: Instant::now(),
+                received: now,
             },
         );
-        true
+        self.details.refresh(&self.clients, now);
+        json!({"ok":true,"commands":self.details.commands(&key, start)})
+    }
+
+    fn handle(&mut self, request: Value, now: Instant) -> Value {
+        self.details.refresh(&self.clients, now);
+        match request["type"].as_str() {
+            Some("snapshot") => self.snapshot(request, now),
+            Some("detail_request") => {
+                let Some(owner) = request["rowId"].as_str().and_then(Owner::parse) else {
+                    return json!({"ok":false,"error":"tab_unavailable"});
+                };
+                if process::live_browser_start(owner.browser) != Some(owner.start) {
+                    return json!({"ok":false,"error":"tab_unavailable"});
+                }
+                self.details
+                    .request(owner, request["documentId"].as_str(), &self.clients, now)
+            }
+            Some("detail_read" | "detail_result") => {
+                let id = request["requestId"].as_str().unwrap_or_default();
+                if let Some((pid, start)) = self.details.browser_for(id) {
+                    if process::start_time(pid) != Some(start) {
+                        self.details.disconnect(id, now);
+                    }
+                }
+                if request["type"] == "detail_read" {
+                    self.details.read(id)
+                } else {
+                    self.details.result(&request, now)
+                }
+            }
+            _ => json!({"ok":false,"error":"unsupported"}),
+        }
     }
 
     fn tick(&mut self) {
+        let instant = Instant::now();
         self.clients
-            .retain(|_, c| c.received.elapsed() < Duration::from_secs(35));
+            .retain(|_, c| instant.duration_since(c.received) < CLIENT_TTL);
+        self.details.refresh(&self.clients, instant);
         let roots: BTreeSet<_> = self
             .clients
             .values()
@@ -182,12 +229,8 @@ fn respond(mut stream: TcpStream, token: &str, monitor: &Mutex<Monitor>) -> io::
         let response = monitor.lock().unwrap().cached.clone();
         return stream.write_all(&response);
     }
-    let accepted = request["type"] == "snapshot" && monitor.lock().unwrap().put(request);
-    stream.write_all(if accepted {
-        b"{\"ok\":true}\n"
-    } else {
-        b"{\"ok\":false}\n"
-    })
+    let response = monitor.lock().unwrap().handle(request, Instant::now());
+    super::write_json(&mut stream, &response)
 }
 
 struct Listener {

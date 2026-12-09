@@ -69,6 +69,7 @@ sudo apt install "./build/TabMemory-Linux-$(dpkg --print-architecture).deb"
 | 球体、面板、透明度、交互 | 在桌面上测试真实窗口，查看[界面回归检查](ui.md#回归检查)。 |
 | 内存归属、趋势、提醒阈值 | 运行采集器自测。涉及正式版 Chrome 的 macOS 进程识别时，再运行下方的进程读数测试。 |
 | 扩展、通信桥、宿主注册 | 用已构建的应用和隔离的 Chrome for Testing 或 Chromium 配置运行完整链路测试。 |
+| 「内存与资源」指标、适配的 CDP 方法或资源分类 | 运行下方的诊断单元测试与真实 Chrome 测试，核对诊断作用域、会话释放及返回字段。 |
 | 打包、依赖、安装位置 | 打包并运行该平台的产物，检查能否注册宿主、启动采集器，核对相应 CI 作业。 |
 
 ### 采集器与真实 Chrome 进程
@@ -86,6 +87,17 @@ collector="$PWD/build/TabMemory.app/Contents/Resources/bin/tabmemory-collector"
 "$collector" --self-test
 python3 native/tests/collector_smoke.py "$collector"
 ```
+
+### 单页内存与资源诊断
+
+在仓库根目录运行。第一条使用模拟 Chrome API 核验指标、资源去重、缺失大小、导航与调试器占用。第二条使用 Node.js 和完整的、可加载扩展的 Chrome for Testing，`CHROME_BINARY` 指向实际可执行文件。这个测试创建隔离配置和本机测试网页，直接加载同一份诊断模块，无需启动桌面应用、安装 Playwright 或打开远程调试端口。
+
+```sh
+node --test scripts/tests/diagnostics.test.mjs scripts/tests/ui-diagnostics.test.mjs
+CHROME_BINARY="/path/to/Google Chrome for Testing" node scripts/smoke-diagnostics.mjs
+```
+
+真实浏览器用例检查 JS 堆与 DOM 计数、预设大脚本和图片的资源分类、调试会话释放、跨文档结果失效，以及输出中没有网页 URL。要验证从 Tauri 到采集器的请求，可在待测桌面构建上选一个普通标签页，运行一次「内存与资源」采样，再导航并重新采样。[诊断单元测试](../scripts/tests/diagnostics.test.mjs) · [真实 Chrome 诊断测试](../scripts/smoke-diagnostics.mjs) · [通信协议与数据范围](architecture.md#单页诊断怎样工作)
 
 ### 扩展到采集器的完整链路
 

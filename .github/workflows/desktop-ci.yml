@@ -37,6 +37,7 @@ jobs:
         env:
           DEB_ARCH: ${{ matrix.arch }}
         run: |
+          node --test scripts/tests/diagnostics.test.mjs scripts/tests/ui-diagnostics.test.mjs
           bash scripts/build-linux.sh
           package="build/TabMemory-Linux-$DEB_ARCH.deb"
           test "$(dpkg-deb -f "$package" Architecture)" = "$DEB_ARCH"
@@ -53,6 +54,8 @@ jobs:
           export PLAYWRIGHT_BROWSERS_PATH="$RUNNER_TEMP/tabmemory-browsers"
           npm install --prefix "$RUNNER_TEMP/tabmemory-qa" --no-save --package-lock=false playwright-core@1.62.1
           node "$PLAYWRIGHT_CORE_PATH/cli.js" install --with-deps --no-shell chromium
+          export CHROME_BINARY="$(node -e 'process.stdout.write(require(process.env.PLAYWRIGHT_CORE_PATH).chromium.executablePath())')"
+          node scripts/smoke-diagnostics.mjs
           xvfb-run -a dbus-run-session -- bash -euo pipefail <<'SMOKE'
           /opt/tabmemory/tab-memory &
           desktop_pid=$!
@@ -110,6 +113,8 @@ jobs:
       - name: Build and install for the current user
         shell: pwsh
         run: |
+          node --test scripts/tests/diagnostics.test.mjs scripts/tests/ui-diagnostics.test.mjs
+          if ($LASTEXITCODE -ne 0) { throw 'Diagnostic tests failed' }
           ./scripts/build-windows.ps1
           $setup = Start-Process ./build/TabMemory-Windows-x86_64-setup.exe -ArgumentList '/VERYSILENT', '/NORESTART' -Wait -PassThru
           if ($setup.ExitCode -ne 0) { throw "Installer exited with $($setup.ExitCode)" }
@@ -140,6 +145,8 @@ jobs:
           $env:PLAYWRIGHT_BROWSERS_PATH = "$env:RUNNER_TEMP/tabmemory-browsers"
           npm install --prefix $qa --no-save --package-lock=false playwright-core@1.62.1
           node "$env:PLAYWRIGHT_CORE_PATH/cli.js" install --no-shell chromium
+          $env:CHROME_BINARY = node -e 'process.stdout.write(require(process.env.PLAYWRIGHT_CORE_PATH).chromium.executablePath())'
+          node scripts/smoke-diagnostics.mjs
           $installed = "$env:LOCALAPPDATA/Programs/TabMemory"
           $desktop = Start-Process "$installed/TabMemory.exe" -PassThru
           try {

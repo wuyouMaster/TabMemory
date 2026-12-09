@@ -4,7 +4,7 @@
 
 A translucent desktop orb that helps you spot Chrome tabs whose memory keeps growing.
 
-The orb shows the total memory attributed to measured tabs. Small silver and lilac bubbles rise from its sides and top, then disperse. Click to open a matching glass panel with per-tab readings and trends over the last 15 minutes.
+The orb shows the total memory attributed to measured tabs. Small silver and lilac bubbles rise from its sides and top, then disperse. Click the orb to open a neutral, translucent panel with per-tab readings and 15-minute trends. Light dividers and blue-gray trend lines separate the readings, with a faint pearlescent tint at the edges.
 
 ![TabMemory’s orb and expanded panel with synthetic demonstration readings](docs/images/tabmemory.webp)
 
@@ -18,6 +18,7 @@ The orb shows the total memory attributed to measured tabs. Small silver and lil
 ## Features
 
 - **Find high-memory tabs**: sort by current usage or 15-minute change, inspect trends, and count shared processes only once.
+- **Inspect a single page** with on-demand diagnostics in v0.5.0. Click a tab title, then choose **采样** (Sample) under **内存与资源** (Memory and resources) to see JS heap usage, DOM node and event listener counts, and resource types ranked by response-body size. [Sampling guide in Chinese](docs/usage.md#查看单页的内存与资源)
 - **Watch sustained growth**: compare low memory readings across three consecutive five-minute periods, with configurable alert thresholds.
 - **Keep it on your desktop**: starts in the bottom-right corner, with a hover hint for clicking to expand or dragging to move. Hide from the tray and adjust panel transparency. System Reduce Motion preferences are respected.
 - **Process data locally**: built with Tauri 2 and a bundled Chrome extension. Samples, titles, and trends stay on your computer; trend history is cleared when the app quits.
@@ -34,7 +35,7 @@ Requires **Google Chrome 120+**. The app interface is currently in Simplified Ch
 | Ubuntu 24.04 Desktop · x86_64 / ARM64 | [Windows and Linux CI](https://github.com/wuyouMaster/TabMemory/actions/workflows/desktop-ci.yml) | `TabMemory-Linux-amd64.deb` / `TabMemory-Linux-arm64.deb` |
 
 1. **Install and launch**: on macOS, unzip and move the app to Applications. On Windows, run the installer. On Ubuntu, run `sudo apt install "./TabMemory-Linux-$(dpkg --print-architecture).deb"` from the download directory. macOS builds use an ad-hoc signature without Apple notarization; Windows installers are unsigned and require the [WebView2 Runtime](https://developer.microsoft.com/en-us/microsoft-edge/webview2/).
-2. **Load the Chrome extension**: click the orb to open connection setup, then select **打开扩展文件夹** (Open extension folder). Go to `chrome://extensions/`, enable **Developer mode**, choose **Load unpacked**, and select that folder. Default paths are listed below.
+2. **Load the Chrome extension**: click the orb to open connection setup, then select **打开扩展文件夹** (Open extension folder). Go to `chrome://extensions/`, enable **Developer mode**, choose **Load unpacked**, and select that folder. When upgrading to the bundled extension 0.2.0, reload it in each monitored profile and accept Chrome’s debugger permission. Default paths are listed below.
 3. **Start monitoring**: open a regular web page and wait for the panel to show **Chrome 已连接** (Chrome connected) and the tab list. Select **15 分钟增量** (15-minute change) to inspect growth. Load the extension separately in each Chrome profile you want to monitor.
 
 | System | Default extension folder |

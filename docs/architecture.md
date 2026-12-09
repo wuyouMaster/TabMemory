@@ -54,9 +54,19 @@ flowchart LR
 
 **持续增长提醒**使用三个连续的 5 分钟窗口，每窗至少 48 个样本。采集器取每窗的第 20 百分位作为低位值，要求三个低位依次升高，且最后一个相对第一个同时上升至少 **100 MB 和 20%**。只有有独占读数的页面和成员映射均完整的共享组参与提醒。在「增长提醒设置」中更改阈值，下一次采样会用已有历史重新判定。正常加载和缓存积累也可能触发提醒。[macOS 趋势计算](../native/collector.swift) · [Windows、Linux 趋势计算](../native/portable/src/model.rs)
 
+## 单页诊断怎样工作
+
+点击「采样」后，桌面端将选中的页面行与主文档 ID 交给采集器。采集器按浏览器 PID 与启动时间、Chrome 配置 UUID、标签页 ID、主文档 ID 绑定请求，通过该配置下一次快照的回执派发采样。扩展在采样前后核对主文档，完成后返回聚合值。UI 用请求 ID 查询结果。导航、关闭标签页或浏览器重启会使旧结果失效。请求最长等候 45 秒，采集器在内存中缓存完成结果最多 120 秒。[扩展路由](../extension/background.js) · [macOS 采集器](../native/collector.swift) · [Windows 与 Linux 请求队列](../native/portable/src/detail.rs)
+
+扩展临时连接主页面的调试目标，从 `Performance.getMetrics` 读取 JS 堆与 DOM 计数，并尝试从 `Runtime.getHeapUsage` 获取 Blink GC 堆、缓冲区与外部字符串的字节数。浏览器省略或限制的字段显示为不可用。主目标可能与其他页面共享运行环境，结果也不覆盖独立进程的子框架与 Worker。这里的计数和堆读数无法将操作系统进程占用完整拆分成各部分。
+
+扩展从 `Page.getResourceTree` 取得资源清单，在浏览器内按资源类型和 URL 去重，只返回类型、数量、可测数量、响应体字节合计及最大单项。对扫描上限截断的清单会标明覆盖范围。诊断结果不含 URL、网页正文、脚本内容或 JavaScript 对象值。[诊断实现](../extension/diagnostics.js) · [指标与资源表](../ui/diagnostics.js)
+
 ## 扩展权限与数据位置
 
 扩展使用 `tabs` 获取标题与休眠状态，`webNavigation` 获取活动框架，`nativeMessaging` 联系通信桥，`storage` 保存配置 UUID，`alarms` 定时重试连接。扩展禁用无痕模式。快照省略 URL、网页正文和 Cookie。标题会去掉带常见协议前缀的网址并截短到 200 个 UTF-16 代码单元，剩余文字仍可能透露文档名或搜索词。标题会出现在本机面板，增长提醒也可能在托盘提示中显示标题。[扩展权限](../extension/manifest.json) · [快照和标题处理](../extension/background.js)
+
+扩展 0.2.0 将 `debugger` 声明为必需权限。Chrome 将它列在不能声明为可选的权限中，重载升级后的扩展时可能要求重新授权。只有用户点击「采样」才会附加调试器。Chrome 在附加期间显示提示条，遇到已被 DevTools 等占用的目标时扩展会返回状态，采样完成或失败后释放自己的调试会话。[Chrome 权限规则](https://developer.chrome.com/docs/extensions/reference/api/permissions) · [Chrome 调试接口](https://developer.chrome.com/docs/extensions/reference/api/debugger)
 
 | 位置 | 内容与生命周期 |
 | --- | --- |

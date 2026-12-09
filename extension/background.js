@@ -1,3 +1,4 @@
+importScripts("diagnostics.js");
 const HOST = "local.tabmemory.monitor";
 const RETRY_ALARM = "tabmemory-check-bridge";
 let port;
@@ -7,6 +8,21 @@ let collecting = false;
 let requested = false;
 let profileId;
 let displayedStatus;
+const analyzeTab = TabMemoryDiagnostics.createAnalyzer(chrome);
+const diagnosticRequests = new Set();
+
+async function handleDiagnostic(command, destination) {
+  if (command?.type !== "analyze" || typeof command.requestId !== "string" || command.requestId.length > 128 ||
+      diagnosticRequests.has(command.requestId)) return;
+  diagnosticRequests.add(command.requestId);
+  if (diagnosticRequests.size > 128) diagnosticRequests.delete(diagnosticRequests.values().next().value);
+  const result = await analyzeTab(command);
+  if (port !== destination) return;
+  try {
+    destination.postMessage({ type: "detail_result", profileId: await getProfileId(),
+      requestId: command.requestId, tabId: command.tabId, documentId: command.documentId, ...result });
+  } catch { /* A closed native port will cause a bounded timeout in the UI. */ }
+}
 
 async function getProfileId() {
   if (!profileId) {
@@ -59,7 +75,7 @@ async function makeSnapshot() {
   for (let i = 0; i < open.length; i += 24) {
     tabs.push(...await Promise.all(open.slice(i, i + 24).map(sampleTab)));
   }
-  return { type: "snapshot", profileId, tabs };
+  return { type: "snapshot", profileId, detailVersion: 1, tabs };
 }
 
 async function publish() {
@@ -99,6 +115,9 @@ function connect() {
   connection.onMessage.addListener(message => {
     if (port === connection && message.type === "status") {
       setStatus(message.delivered ? "online" : "waiting");
+      if (Array.isArray(message.commands)) {
+        for (const command of message.commands.slice(0, 4)) void handleDiagnostic(command, connection);
+      }
     }
   });
   connection.onDisconnect.addListener(() => {

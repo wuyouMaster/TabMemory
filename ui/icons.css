@@ -2,20 +2,21 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.65; stroke-linecap: roun
 .mix-track, .trend { stroke: none; }
 .icon-button svg { width: 18px; height: 18px; }
 .kind-icon {
-  --badge-ink: #1d463f;
-  --badge-tint: 141 226 204;
+  --badge-ink: #606c7b;
+  --badge-tint: 169 201 245;
   display: grid;
   place-items: center;
   width: 30px;
   height: 30px;
-  border: 1px solid rgb(255 255 255 / .67);
+  border: 1px solid rgb(160 168 181 / .16);
+  border-top-color: rgb(255 255 255 / .65);
   border-radius: 50%;
   color: var(--badge-ink);
-  background: linear-gradient(145deg, rgb(255 255 255 / .63), rgb(var(--badge-tint) / .30));
+  background: rgb(var(--badge-tint) / .07);
 }
-.kind-icon[data-tone="1"], .entry[data-kind="shared"] .kind-icon { --badge-ink: #4a365f; --badge-tint: 193 157 238; }
-.kind-icon[data-tone="2"] { --badge-ink: #203d56; --badge-tint: 125 178 232; }
-.kind-icon[data-tone="3"] { --badge-ink: #59372e; --badge-tint: 220 171 158; }
+.kind-icon[data-tone="1"], .entry[data-kind="shared"] .kind-icon { --badge-ink: #6d667a; --badge-tint: 192 163 236; }
+.kind-icon[data-tone="2"] { --badge-ink: #606e82; --badge-tint: 160 193 241; }
+.kind-icon[data-tone="3"] { --badge-ink: #7d6876; --badge-tint: 236 179 214; }
 .entry[data-dim="true"] .kind-icon, .entry[data-kind="other"] .kind-icon { --badge-ink: #3c4c56; --badge-tint: 152 174 185; }
 .kind-icon svg { width: 16px; height: 16px; }
 .monogram { font-size: 14px; font-weight: 540; line-height: 1; }

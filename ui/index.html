@@ -8,11 +8,17 @@
   <link rel="stylesheet" href="icons.css">
   <link rel="stylesheet" href="detail.css">
   <link rel="stylesheet" href="orb.css">
+  <script src="diagnostics.js" defer></script>
   <script src="app.js" defer></script>
   <script src="orb-foam.js" defer></script>
 </head>
 <body>
   <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <defs>
+      <linearGradient id="pearl-mark" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#65aab6"/><stop offset="48%" stop-color="#8a77bb"/><stop offset="100%" stop-color="#c184b7"/>
+      </linearGradient>
+    </defs>
     <symbol id="prism-mark" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.2"/><path d="M6.6 13.8c1.2-3 3.2-4.1 6.1-4.3 1.8-.1 3-.9 3.7-2.1M9.2 16.8c3.2-.1 5.5-1.4 7.1-4.4"/></symbol>
     <symbol id="collapse" viewBox="0 0 24 24"><path d="M5 6h14m-12 9 5-5 5 5"/></symbol>
     <symbol id="expand" viewBox="0 0 24 24"><path d="M5 18h14M7 9l5 5 5-5"/></symbol>
@@ -160,7 +166,10 @@
       </div>
       <ul class="members" hidden></ul>
       <section class="trend-detail" hidden>
-        <h3 class="detail-heading"></h3>
+        <div class="detail-header">
+          <h3 class="detail-heading"></h3>
+          <button type="button" class="detail-close"><svg aria-hidden="true"><use href="#chevron"></use></svg>收起详情</button>
+        </div>
         <div class="detail-period"></div>
         <svg class="detail-chart" viewBox="0 0 280 72" preserveAspectRatio="none" role="img">
           <path class="detail-trace"></path>
@@ -171,8 +180,36 @@
           <div><dt>图中最低</dt><dd class="detail-low"></dd></div>
           <div><dt>图中峰值</dt><dd class="detail-high"></dd></div>
         </dl>
+        <section class="diagnostics" aria-label="内存与资源" hidden>
+          <div class="diagnostic-heading">
+            <h4>内存与资源</h4>
+            <button class="diagnostic-sample" type="button">采样</button>
+          </div>
+          <p class="diagnostic-status" role="status">采样时 Chrome 会短暂显示调试提示。</p>
+          <button type="button" class="diagnostic-setup text-button" hidden>打开连接设置</button>
+          <div class="diagnostic-result"></div>
+        </section>
+        <div class="detail-footer">
+          <button type="button" class="detail-close"><svg aria-hidden="true"><use href="#chevron"></use></svg>收起详情</button>
+        </div>
       </section>
     </li>
+  </template>
+  <template id="diagnostic-result-template">
+    <div>
+      <p class="diagnostic-scope">仅采样主页面运行环境，可能包含共享进程的读数。跨进程子框架和 Worker 的占用未计入。</p>
+      <div class="diagnostic-metrics"><h5>运行内存</h5><dl></dl><p class="diagnostic-missing" hidden></p></div>
+      <div class="diagnostic-counters"><h5>对象计数</h5><dl></dl></div>
+      <div class="diagnostic-resources">
+        <h5>资源体积 <span>≠ 运行内存</span></h5>
+        <p class="resource-coverage"></p>
+        <table>
+          <thead><tr><th scope="col">类型</th><th scope="col">数量</th><th scope="col">已知体积</th><th scope="col">最大单项</th></tr></thead>
+          <tbody></tbody>
+        </table>
+        <p class="diagnostic-note">按响应体大小统计，可含缓存，部分资源可能缺失。图片解码和 GPU 实际占用无法单独测量。</p>
+      </div>
+    </div>
   </template>
 </body>
 </html>

@@ -1,3 +1,4 @@
+mod detail;
 mod model;
 mod process;
 mod service;
@@ -85,7 +86,13 @@ fn write_json(stream: &mut TcpStream, message: &Value) -> io::Result<()> {
     stream.write_all(&bytes)
 }
 
-fn send(support: &Path, mut message: Value) -> io::Result<Value> {
+pub fn send(support: &Path, mut message: Value) -> io::Result<Value> {
+    if !message.is_object() {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidInput,
+            "Expected collector request object",
+        ));
+    }
     let endpoint: Endpoint = serde_json::from_slice(&fs::read(support.join(ENDPOINT))?)?;
     let addr = SocketAddr::from((Ipv4Addr::LOCALHOST, endpoint.port));
     let mut stream = TcpStream::connect_timeout(&addr, Duration::from_secs(1))?;
@@ -107,14 +114,7 @@ fn send(support: &Path, mut message: Value) -> io::Result<Value> {
     }
     message["token"] = Value::String(endpoint.token);
     write_json(&mut stream, &message)?;
-    let answer = read_json(stream, RESPONSE_LIMIT)?;
-    if answer.get("ok") == Some(&Value::Bool(false)) {
-        return Err(io::Error::new(
-            io::ErrorKind::InvalidData,
-            "Collector rejected request",
-        ));
-    }
-    Ok(answer)
+    read_json(stream, RESPONSE_LIMIT)
 }
 
 pub fn query(support: &Path) -> io::Result<Value> {

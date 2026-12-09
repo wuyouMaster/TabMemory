@@ -16,6 +16,8 @@ struct Snapshot: Decodable {
     let browserPID: Int32
     let profileId: String
     let tabs: [Tab]
+    var browserStart: UInt64? = nil
+    var detailVersion: Int? = nil
 }
 
 struct Client {
@@ -188,11 +190,12 @@ struct Row: Encodable {
     var bytes: Int64?
     var delta: Int64?
     var observedSeconds: Int?
+    var documentId: String?
     var history: [Int64?] = []
     var alert = false
     var members: [String] = []
 
-    enum CodingKeys: String, CodingKey { case id, title, kind, bytes, delta, observedSeconds, history, alert, members }
+    enum CodingKeys: String, CodingKey { case id, title, kind, bytes, delta, observedSeconds, documentId, history, alert, members }
     func encode(to encoder: Encoder) throws {
         var c = encoder.container(keyedBy: CodingKeys.self)
         try c.encode(id, forKey: .id)
@@ -201,6 +204,7 @@ struct Row: Encodable {
         try c.encode(bytes, forKey: .bytes)
         try c.encode(delta, forKey: .delta)
         try c.encode(observedSeconds, forKey: .observedSeconds)
+        try c.encodeIfPresent(documentId, forKey: .documentId)
         try c.encode(history, forKey: .history)
         try c.encode(alert, forKey: .alert)
         try c.encode(members, forKey: .members)
@@ -281,7 +285,8 @@ func attribute(_ clients: [Client], _ samples: [Int32: [ProcessSample]]) -> [Dra
             var members = others.prefix(3).compactMap { records[$0]?.tab.title }
             if others.count > 3 { members.append("…") }
             let row = Row(id: id, title: t.title, kind: kind,
-                bytes: exclusive.isEmpty ? nil : exclusive.reduce(0) { $0 + $1.bytes }, members: members)
+                bytes: exclusive.isEmpty ? nil : exclusive.reduce(0) { $0 + $1.bytes },
+                documentId: t.documentId, members: members)
             let ownership = exclusive.map(\.identity).sorted().joined(separator: ",")
             result.append(Draft(row: row, signature: "\(record.generation);\(related);\(ownership)"))
         }
@@ -386,11 +391,235 @@ private func now() -> Double { Date().timeIntervalSince1970 }
 private let ok = Data("{\"ok\":true}\n".utf8)
 private let invalid = Data("{\"ok\":false,\"error\":\"invalid request\"}\n".utf8)
 
+private func detailJSON(_ body: [String: Any]) -> Data {
+    guard var data = try? JSONSerialization.data(withJSONObject: body) else { return invalid }
+    data.append(10)
+    return data
+}
+
+private struct DetailTarget: Equatable {
+    let browser: Int32
+    let start: UInt64
+    let profile: String
+    let tab: Int
+    let document: String
+    var clientKey: String { "\(browser)/\(profile)" }
+}
+
+private struct DetailResult: Decodable {
+    let browserPID: Int32
+    let browserStart: UInt64?
+    let profileId: String
+    let requestId: String
+    let tabId: Int
+    let documentId: String
+    let status: String
+    let data: DetailData?
+    let error: String?
+}
+
+private struct DetailData: Decodable {
+    private struct Key: CodingKey {
+        let stringValue: String
+        var intValue: Int? { nil }
+        init?(intValue: Int) { return nil }
+        init(stringValue: String) { self.stringValue = stringValue }
+    }
+    private struct Resource: Decodable {
+        let type: String
+        let count: Int64
+        let measuredCount: Int64
+        let bytes: Int64
+        let largestBytes: Int64
+    }
+    private static let metrics: Set<String> = ["jsHeapUsedBytes", "jsHeapTotalBytes", "embedderHeapUsedBytes",
+        "backingStorageBytes", "documents", "nodes", "jsEventListeners", "sampledAt"]
+    private static let groups: Set<String> = ["Image", "Script", "Stylesheet", "Font", "Media", "Document", "Other"]
+    private static let limit: Int64 = 9_007_199_254_740_991
+    let values: [String: Any]
+
+    init(from decoder: Decoder) throws {
+        let input = try decoder.container(keyedBy: Key.self)
+        var output: [String: Any] = [:]
+        for key in input.allKeys {
+            if try input.decodeNil(forKey: key) { continue }
+            switch key.stringValue {
+            case "resources":
+                var list = try input.nestedUnkeyedContainer(forKey: key)
+                var groups: [[String: Any]] = []
+                var types = Set<String>()
+                while !list.isAtEnd {
+                    guard groups.count < Self.groups.count else { throw ServiceError("Too many resource groups.") }
+                    let r = try list.decode(Resource.self)
+                    guard Self.groups.contains(r.type), types.insert(r.type).inserted,
+                          (0...Self.limit).contains(r.count), (0...r.count).contains(r.measuredCount),
+                          (0...Self.limit).contains(r.bytes), (0...r.bytes).contains(r.largestBytes)
+                    else { throw ServiceError("Invalid resource aggregate.") }
+                    groups.append(["type": r.type, "count": r.count, "measuredCount": r.measuredCount,
+                                   "bytes": r.bytes, "largestBytes": r.largestBytes])
+                }
+                output[key.stringValue] = groups
+            case "resourcesTruncated":
+                output[key.stringValue] = try input.decode(Bool.self, forKey: key)
+            case "frameCount", "resourceCount":
+                let number = try input.decode(Int64.self, forKey: key)
+                guard (0...Self.limit).contains(number) else { throw ServiceError("Invalid aggregate count.") }
+                output[key.stringValue] = number
+            default:
+                guard Self.metrics.contains(key.stringValue) else { throw ServiceError("Unknown detail metric.") }
+                let number = try input.decode(Double.self, forKey: key)
+                guard number.isFinite, number >= 0, number <= Double(Self.limit) else {
+                    throw ServiceError("Invalid detail metric.")
+                }
+                output[key.stringValue] = number
+            }
+        }
+        values = output
+    }
+}
+
+private struct DetailQueue {
+    private enum State {
+        case queued, sent, complete([String: Any]), failed(String)
+        var pending: Bool {
+            switch self { case .queued, .sent: return true; default: return false }
+        }
+    }
+    private struct Job {
+        let target: DetailTarget
+        let created: Double
+        var expires: Double
+        var state: State
+    }
+    private var jobs: [String: Job] = [:]
+    private static let errors: Set<String> = ["permission_required", "extension_outdated", "tab_unavailable",
+        "document_changed", "debugger_busy", "restricted_page", "timeout", "unsupported", "analysis_failed",
+        "disconnected", "busy", "expired"]
+
+    // Run also on every snapshot: a navigation away and back must invalidate the old request.
+    mutating func reconcile(_ clients: [String: Client], at time: Double) {
+        for (id, var job) in jobs {
+            if time < job.created || (!job.state.pending && time >= job.expires) {
+                jobs.removeValue(forKey: id)
+                continue
+            }
+            if case .failed = job.state { continue }
+            let target = job.target
+            let error: String?
+            if let client = clients[target.clientKey], client.browserStart == target.start,
+                      time >= client.received, time - client.received < staleWindow {
+                if let tab = client.snapshot.tabs.first(where: { $0.id == target.tab }), !tab.discarded {
+                    if (client.snapshot.detailVersion ?? 0) < 1 { error = "extension_outdated" }
+                    else if tab.documentId != target.document { error = "document_changed" }
+                    else { error = job.state.pending && time >= job.expires ? "timeout" : nil }
+                } else { error = "tab_unavailable" }
+            } else { error = "disconnected" }
+            if let error {
+                job.state = .failed(error)
+                job.expires = time + 120
+                jobs[id] = job
+            }
+        }
+    }
+
+    mutating func request(rowId: String, documentId: String?, clients: [String: Client], at time: Double,
+                          liveStart: (Int32) -> UInt64?) -> Data {
+        let parts = rowId.split(separator: "/", omittingEmptySubsequences: false)
+        guard parts.count == 4, let browser = Int32(parts[0]), let start = UInt64(parts[1]),
+              let tabId = Int(parts[3]), let client = clients["\(browser)/\(parts[2])"], liveStart(browser) == start,
+              client.browserStart == start, time >= client.received, time - client.received < staleWindow,
+              let tab = client.snapshot.tabs.first(where: { $0.id == tabId }), !tab.discarded else {
+            return detailJSON(["ok": false, "error": "tab_unavailable"])
+        }
+        guard (client.snapshot.detailVersion ?? 0) >= 1 else {
+            return detailJSON(["ok": false, "error": "extension_outdated"])
+        }
+        guard let document = tab.documentId, !document.isEmpty else {
+            return detailJSON(["ok": false, "error": "tab_unavailable"])
+        }
+        guard documentId == nil || document == documentId else {
+            return detailJSON(["ok": false, "error": "document_changed"])
+        }
+        let target = DetailTarget(browser: browser, start: start, profile: client.snapshot.profileId,
+                                  tab: tabId, document: document)
+        if let pending = jobs.first(where: { $0.value.target == target && $0.value.state.pending }) {
+            return detailJSON(["ok": true, "requestId": pending.key, "documentId": document])
+        }
+        if jobs.count >= 64 {
+            guard let oldest = jobs.filter({ !$0.value.state.pending })
+                .min(by: { $0.value.expires < $1.value.expires }) else {
+                return detailJSON(["ok": false, "error": "busy"])
+            }
+            jobs.removeValue(forKey: oldest.key)
+        }
+        let id = UUID().uuidString.lowercased()
+        jobs[id] = Job(target: target, created: time, expires: time + 45, state: .queued)
+        return detailJSON(["ok": true, "requestId": id, "documentId": document])
+    }
+
+    mutating func checkBrowser(for id: String, at time: Double) {
+        guard var job = jobs[id] else { return }
+        if case .failed = job.state { return }
+        if usage(job.target.browser)?.ri_proc_start_abstime != job.target.start {
+            job.state = .failed("disconnected")
+            job.expires = time + 120
+            jobs[id] = job
+        }
+    }
+
+    mutating func commands(for client: Client) -> [[String: Any]] {
+        guard (client.snapshot.detailVersion ?? 0) >= 1 else { return [] }
+        let next = jobs.filter { entry in
+            let target = entry.value.target
+            guard case .queued = entry.value.state else { return false }
+            return target.browser == client.snapshot.browserPID && target.start == client.browserStart &&
+                target.profile == client.snapshot.profileId
+        }.min { $0.value.created < $1.value.created }
+        guard let (id, job) = next else { return [] }
+        jobs[id]?.state = .sent
+        return [["type": "analyze", "requestId": id, "tabId": job.target.tab, "documentId": job.target.document]]
+    }
+
+    mutating func accept(_ result: DetailResult, verifiedStart: UInt64, at time: Double) -> Data {
+        let rejected = detailJSON(["ok": false, "error": "analysis_failed"])
+        guard var job = jobs[result.requestId], case .sent = job.state else {
+            return detailJSON(["ok": false, "error": "expired"])
+        }
+        guard job.target == DetailTarget(browser: result.browserPID, start: verifiedStart, profile: result.profileId,
+                                         tab: result.tabId, document: result.documentId),
+              result.browserStart == verifiedStart else { return rejected }
+        switch result.status {
+        case "complete":
+            guard let data = result.data else { return rejected }
+            job.state = .complete(data.values)
+        case "error":
+            guard let error = result.error, Self.errors.contains(error) else { return rejected }
+            job.state = .failed(error)
+        default: return rejected
+        }
+        job.expires = time + 120
+        jobs[result.requestId] = job
+        return ok
+    }
+
+    func read(_ id: String) -> Data {
+        guard let job = jobs[id] else { return detailJSON(["ok": true, "status": "error", "error": "expired"]) }
+        var output: [String: Any] = ["ok": true, "documentId": job.target.document]
+        switch job.state {
+        case .queued, .sent: output["status"] = "pending"
+        case let .complete(data): output["status"] = "complete"; output["data"] = data
+        case let .failed(error): output["status"] = "error"; output["error"] = error
+        }
+        return detailJSON(output)
+    }
+}
+
 struct Monitor {
     private let settingsURL: URL
     private var clients: [String: Client] = [:]
     private var trends = Trends()
     private var scanner = Scanner()
+    private var details = DetailQueue()
     private var lastSample = 0.0
     private var cached = Data("{\"updatedAt\":0,\"connected\":false,\"rows\":[],\"tabCount\":0}\n".utf8)
 
@@ -402,6 +631,7 @@ struct Monitor {
         }
         lastSample = time
         clients = clients.filter { time >= $0.value.received && time - $0.value.received < staleWindow }
+        details.reconcile(clients, at: time)
         let live = Array(clients.values)
         let samples = live.isEmpty ? [:] : scanner.sample(live)
         let drafts = attribute(live, samples)
@@ -415,10 +645,39 @@ struct Monitor {
     }
 
     mutating func handle(_ input: Data) -> Data {
-        struct Envelope: Decodable { let type: String }
+        struct Envelope: Decodable {
+            let type: String
+            let rowId: String?
+            let requestId: String?
+            let documentId: String?
+        }
         let decoder = JSONDecoder()
         guard let request = try? decoder.decode(Envelope.self, from: input) else { return invalid }
         if request.type == "read" { return cached }
+        let time = now()
+        details.reconcile(clients, at: time)
+        switch request.type {
+        case "detail_request":
+            guard let rowId = request.rowId, rowId.utf8.count <= 512 else {
+                return detailJSON(["ok": false, "error": "tab_unavailable"])
+            }
+            return details.request(rowId: rowId, documentId: request.documentId, clients: clients, at: time) {
+                usage($0)?.ri_proc_start_abstime
+            }
+        case "detail_read":
+            guard let id = request.requestId, UUID(uuidString: id) != nil else {
+                return detailJSON(["ok": true, "status": "error", "error": "expired"])
+            }
+            details.checkBrowser(for: id, at: time)
+            return details.read(id)
+        case "detail_result":
+            guard let result = try? decoder.decode(DetailResult.self, from: input),
+                  let start = usage(result.browserPID)?.ri_proc_start_abstime else {
+                return detailJSON(["ok": false, "error": "analysis_failed"])
+            }
+            return details.accept(result, verifiedStart: start, at: time)
+        default: break
+        }
         guard request.type == "snapshot",
               let snapshot = try? decoder.decode(Snapshot.self, from: input),
               snapshot.browserPID > 1, snapshot.tabs.count <= 4096,
@@ -430,17 +689,20 @@ struct Monitor {
                   ($0.documentId?.utf8.count ?? 0) <= 256 && $0.rendererIds.count <= 4096 &&
                   $0.rendererIds.allSatisfy({ $0 >= 0 && $0 <= Int(Int32.max) }) }),
               browserApplication(snapshot.browserPID) != nil,
-              let info = usage(snapshot.browserPID) else { return invalid }
+              let info = usage(snapshot.browserPID),
+              snapshot.browserStart == nil || snapshot.browserStart == info.ri_proc_start_abstime else { return invalid }
         let key = "\(snapshot.browserPID)/\(snapshot.profileId)"
         guard clients[key] != nil || clients.count < 128 else { return invalid }
-        let time = now()
         if let previous = clients[key], (time < previous.received || time - previous.received >= staleWindow) {
             trends = Trends()
         }
         let first = clients.isEmpty
-        clients[key] = Client(snapshot: snapshot, browserStart: info.ri_proc_start_abstime, received: time)
+        let client = Client(snapshot: snapshot, browserStart: info.ri_proc_start_abstime, received: time)
+        clients[key] = client
         if first { tick(at: time) }
-        return ok
+        details.reconcile(clients, at: time)
+        let commands = details.commands(for: client)
+        return commands.isEmpty ? ok : detailJSON(["ok": true, "commands": commands])
     }
 }
 
@@ -576,6 +838,79 @@ private func serve(_ path: String, customDirectory: Bool) throws {
     }
 }
 
+private func testDetails() throws {
+    func require(_ value: Bool, _ message: String) throws {
+        if !value { throw ServiceError("Detail self-test failed: " + message) }
+    }
+    func body(_ response: Data) throws -> [String: Any] {
+        guard let object = try JSONSerialization.jsonObject(with: response) as? [String: Any]
+        else { throw ServiceError("Expected a detail response.") }
+        return object
+    }
+    func client(_ profile: String, _ document: String, version: Int? = 1, at time: Double = 0) -> Client {
+        let tab = Tab(id: 7, title: "Fixture", discarded: false, documentId: document, rendererIds: [17], complete: true)
+        let snapshot = Snapshot(browserPID: 11, profileId: profile, tabs: [tab], detailVersion: version)
+        return Client(snapshot: snapshot, browserStart: 42, received: time)
+    }
+    var queue = DetailQueue()
+    let row = "11/42/A/7"
+    let a = client("A", "d1")
+    let b = client("B", "d2")
+    var clients = ["11/A": a, "11/B": b]
+    func request(_ rowId: String, doc: String? = nil, at time: Double = 1) throws -> [String: Any] {
+        try body(queue.request(rowId: rowId, documentId: doc, clients: clients, at: time) { _ in 42 })
+    }
+    let old = client("A", "d1", version: nil)
+    clients["11/A"] = old
+    try require(try request(row)["error"] as? String == "extension_outdated", "old extension rejected immediately")
+    clients["11/A"] = a
+    try require(try request("11/99/A/7")["ok"] as? Bool == false, "PID reuse")
+    try require(try request(row, doc: "old")["error"] as? String == "document_changed", "stale UI")
+    guard let id = try request(row)["requestId"] as? String else { throw ServiceError("Missing request ID.") }
+    try require(try request(row)["requestId"] as? String == id, "duplicate pending request")
+    try require(queue.commands(for: b).isEmpty && queue.commands(for: old).isEmpty, "profile and capability routing")
+    let command = queue.commands(for: a).first
+    try require(command?["requestId"] as? String == id && command?["tabId"] as? Int == 7 &&
+                command?["documentId"] as? String == "d1" && queue.commands(for: a).isEmpty, "single dispatch")
+    func result(_ id: String, profile: String = "A", metrics: [String: Any]) throws -> DetailResult {
+        let object: [String: Any] = ["browserPID": 11, "browserStart": 42, "profileId": profile, "requestId": id,
+            "tabId": 7, "documentId": "d1", "status": "complete", "data": metrics]
+        return try JSONDecoder().decode(DetailResult.self, from: JSONSerialization.data(withJSONObject: object))
+    }
+    let resource: [String: Any] = ["type": "Image", "count": 2, "bytes": 100, "largestBytes": 100,
+                                   "measuredCount": 1, "url": "must never be returned"]
+    let metrics: [String: Any] = ["jsHeapUsedBytes": 123, "documents": 1, "nodes": NSNull(), "frameCount": 1,
+                                  "resources": [resource], "resourcesTruncated": false]
+    try require(try body(queue.accept(result(id, profile: "B", metrics: metrics), verifiedStart: 42, at: 2))["error"] as? String == "analysis_failed",
+                "wrong profile result cannot consume request")
+    try require(try body(queue.accept(result(id, metrics: metrics), verifiedStart: 43, at: 2))["error"] as? String == "analysis_failed",
+                "wrong browser generation")
+    try require((try? result(id, metrics: ["nodes": -1])) == nil &&
+                (try? result(id, metrics: ["frameCount": 1.25])) == nil &&
+                (try? result(id, metrics: ["resources": Array(repeating: resource, count: 8)])) == nil &&
+                (try? result(id, metrics: ["url": "private"])) == nil, "reject malformed measurements")
+    let reply = try result(id, metrics: metrics)
+    try require(queue.accept(reply, verifiedStart: 42, at: 2) == ok, "accepted validated data")
+    try require(try body(queue.accept(reply, verifiedStart: 42, at: 3))["error"] as? String == "expired", "replayed result")
+    let read = try body(queue.read(id))
+    let data = read["data"] as? [String: Any]
+    try require(read["status"] as? String == "complete" && data?["jsHeapUsedBytes"] as? Int == 123 &&
+                data?["nodes"] == nil && (data?["resources"] as? [[String: Any]])?.first?["url"] == nil,
+                "only aggregate values returned")
+    clients["11/A"] = client("A", "d3", at: 3)
+    queue.reconcile(clients, at: 3)
+    clients["11/A"] = a
+    queue.reconcile(clients, at: 4)
+    try require(try body(queue.read(id))["error"] as? String == "document_changed",
+                "navigation invalidates previously completed results even after going back")
+    guard let pending = try request(row)["requestId"] as? String else { throw ServiceError("Missing pending job.") }
+    clients["11/A"] = client("A", "d1", at: 45)
+    queue.reconcile(clients, at: 46)
+    try require(try body(queue.read(pending))["error"] as? String == "timeout", "request timeout")
+    queue.reconcile(clients, at: 167)
+    try require(try body(queue.read(pending))["error"] as? String == "expired", "expired cache entry")
+}
+
 private func selfTest() throws {
     func expect(_ condition: Bool, _ message: String) throws {
         if !condition { throw ServiceError("Self-test failed: " + message) }
@@ -652,6 +987,7 @@ private func selfTest() throws {
     let previous = Client(snapshot: snap, browserStart: 32, received: 0)
     try expect(attribute([previous], [31: samples + [root]]).allSatisfy { $0.row.kind == "other" },
                "old browser PID generation cannot claim current renderers")
+    try testDetails()
     print("Collector self-test passed.")
 }
 
