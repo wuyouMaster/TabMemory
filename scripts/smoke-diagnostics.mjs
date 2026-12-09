@@ -38,6 +38,7 @@ const server = http.createServer((request, response) => {
   response.end(file?.[1] || 'not found');
 });
 let child, timer;
+let browserStderr = '';
 try {
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
   const origin = 'http://127.0.0.1:' + server.address().port;
@@ -71,12 +72,19 @@ try {
         await fetch(origin + '/report/${token}', {method:'POST', body:JSON.stringify({error:String(error)})});
       }
     })();`);
-  child = spawn(executable, ['--headless=new', '--no-first-run', '--no-default-browser-check',
+  // Match Playwright's existing CI smoke test on Ubuntu runners, where the
+  // downloaded Chromium cannot use the host's AppArmor-restricted user namespaces.
+  // This applies only to this isolated CI browser, never the installed app.
+  const ciBrowserArgs = process.platform === 'linux' && process.env.GITHUB_ACTIONS === 'true'
+    ? ['--no-sandbox'] : [];
+  child = spawn(executable, ['--headless=new', '--no-first-run', '--no-default-browser-check', ...ciBrowserArgs,
     '--disable-background-networking', '--user-data-dir=' + path.join(root, 'profile'),
-    '--disable-extensions-except=' + extension, '--load-extension=' + extension, 'about:blank'], { stdio: 'ignore' });
+    '--disable-extensions-except=' + extension, '--load-extension=' + extension, 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
+  child.stderr.on('data', bytes => { browserStderr = (browserStderr + bytes.toString()).slice(-12000); });
   const result = await Promise.race([report, new Promise((_, reject) => {
-    timer = setTimeout(() => reject(Error('Timed out waiting for isolated Chrome diagnostics')), 45000);
+    timer = setTimeout(() => reject(Error('Timed out waiting for isolated Chrome diagnostics\n' + browserStderr)), 45000);
     child.once('error', reject);
+    child.once('close', (code, signal) => reject(Error(`Test Chrome exited before reporting (code ${code}, signal ${signal})\n${browserStderr}`)));
   })]);
   assert.equal(result.error, undefined, JSON.stringify(result));
   assert.equal(result.sample?.status, 'complete', JSON.stringify(result));
