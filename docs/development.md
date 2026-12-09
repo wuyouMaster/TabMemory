@@ -135,6 +135,19 @@ node "$env:PLAYWRIGHT_CORE_PATH/cli.js" install --no-shell chromium
 node scripts/smoke-chrome.mjs "$env:LOCALAPPDATA/Programs/TabMemory"
 ```
 
+## 更新 README 截图
+
+运行文档预览服务器，使用当前 `ui/` 代码及合成数据制作截图，不读取真实 Chrome 标签页，也不调用本机宿主。
+
+```sh
+node scripts/preview-ui.mjs
+```
+
+- 打开 `http://127.0.0.1:4178/`，点击右侧精灵球展开列表。左侧保留球体与泡沫，截取 1040 × 660 的画板，更新 `docs/images/tabmemory.webp`。
+- 打开 `http://127.0.0.1:4178/diagnostics`，展开面板，点击「设计画布 · 工作空间」和「采样」。在列表内向下滚动，让「内存与资源」、堆用量、对象计数和资源表同时可见。截取 1040 × 850 的画板，更新 `docs/images/tabmemory-diagnostics.webp`。
+
+预览使用默认 60% 背景透明度，与已安装应用的设置分开保存。详情窗口被拉高以便展示结果，其余界面样式直接来自正式前端。两份 README 共用图片；若后续修改球体动画，再同步更新 `docs/images/orb-foam.gif`。完成后停止预览服务器。需要换端口时设置 `PORT`。
+
 ## 版本与 GitHub Actions
 
 桌面版本同时更新 `src-tauri/Cargo.toml` 的 `package.version`、`src-tauri/Cargo.lock` 的 `tab-memory` 条目、`src-tauri/tauri.conf.json` 的 `version` 和 `scripts/Info.plist` 的 `CFBundleShortVersionString`。macOS 的 `CFBundleVersion` 单独递增。

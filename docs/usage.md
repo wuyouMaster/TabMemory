@@ -10,15 +10,19 @@
 
 ### 下载
 
-登录 GitHub 账号，点击下表的工作流链接，选择 `main` 分支或所需版本标签上的成功运行，在页面下方 **Artifacts** 下载。产物保留 14 天，过期后需重新运行工作流或从源码构建。版本标签的构建全部通过后会自动整理 Release 草稿，由维护者检查后公开发布；已发布版本可在 [Releases](https://github.com/wuyouMaster/TabMemory/releases) 下载。
+从 [TabMemory v0.5.0 发布页](https://github.com/wuyouMaster/TabMemory/releases/tag/v0.5.0)的 **Assets** 选择与系统和处理器架构匹配的安装包，也可以使用下表的直接下载链接。
 
-| 系统 | 工作流 | 文件 |
-| --- | --- | --- |
-| macOS · Apple Silicon | [macOS CI](https://github.com/wuyouMaster/TabMemory/actions/workflows/macos-ci.yml) | `TabMemory-macOS-arm64.zip` |
-| macOS · Intel | [macOS CI](https://github.com/wuyouMaster/TabMemory/actions/workflows/macos-ci.yml) | `TabMemory-macOS-x86_64.zip` |
-| Windows · x64 | [Windows and Linux CI](https://github.com/wuyouMaster/TabMemory/actions/workflows/desktop-ci.yml) | `TabMemory-Windows-x86_64-setup.exe` |
-| Ubuntu · x86_64 | [Windows and Linux CI](https://github.com/wuyouMaster/TabMemory/actions/workflows/desktop-ci.yml) | `TabMemory-Linux-amd64.deb` |
-| Ubuntu · ARM64 | [Windows and Linux CI](https://github.com/wuyouMaster/TabMemory/actions/workflows/desktop-ci.yml) | `TabMemory-Linux-arm64.deb` |
+| 系统 | 安装包 |
+| --- | --- |
+| macOS 13+ · Apple Silicon | [TabMemory-0.5.0-macOS-arm64.zip](https://github.com/wuyouMaster/TabMemory/releases/download/v0.5.0/TabMemory-0.5.0-macOS-arm64.zip) |
+| macOS 13+ · Intel | [TabMemory-0.5.0-macOS-x86_64.zip](https://github.com/wuyouMaster/TabMemory/releases/download/v0.5.0/TabMemory-0.5.0-macOS-x86_64.zip) |
+| Windows 10/11 · x64 | [TabMemory-0.5.0-Windows-x86_64-setup.exe](https://github.com/wuyouMaster/TabMemory/releases/download/v0.5.0/TabMemory-0.5.0-Windows-x86_64-setup.exe) |
+| Ubuntu 24.04 桌面版 · x86_64 | [TabMemory-0.5.0-Linux-amd64.deb](https://github.com/wuyouMaster/TabMemory/releases/download/v0.5.0/TabMemory-0.5.0-Linux-amd64.deb) |
+| Ubuntu 24.04 桌面版 · ARM64 | [TabMemory-0.5.0-Linux-arm64.deb](https://github.com/wuyouMaster/TabMemory/releases/download/v0.5.0/TabMemory-0.5.0-Linux-arm64.deb) |
+
+发布页同时提供安装包的 SHA-256 校验值和对应的源提交、构建运行记录。[SHA256SUMS.txt](https://github.com/wuyouMaster/TabMemory/releases/download/v0.5.0/SHA256SUMS.txt) · [provenance.json](https://github.com/wuyouMaster/TabMemory/releases/download/v0.5.0/provenance.json)
+
+需要测试尚在开发的提交时，可以从对应的工作流下载构建产物。[开发构建（GitHub Actions）](https://github.com/wuyouMaster/TabMemory/actions)
 
 ### 安装与启动
 
@@ -29,7 +33,7 @@
 | Ubuntu | 在下载目录执行下方命令，再从应用菜单启动。包安装到 `/opt/tabmemory`。 |
 
 ```sh
-sudo apt install "./TabMemory-Linux-$(dpkg --print-architecture).deb"
+sudo apt install "./TabMemory-0.5.0-Linux-$(dpkg --print-architecture).deb"
 ```
 
 Linux 推荐使用常规桌面版 Google Chrome。Snap、Flatpak 等隔离封装对 Native Messaging 的支持取决于其配置；Wayland 下窗口位置、置顶和托盘行为取决于桌面环境。
@@ -78,7 +82,7 @@ macOS 的口径是 physical footprint，Windows 是 Private Bytes，Linux 是 RS
 
 ## 查看单页的内存与资源
 
-0.5.0支持对普通 HTTP 或 HTTPS 页面做一次诊断。首次使用时启动新版桌面应用，在目标 Chrome 配置的 `chrome://extensions/` 重新加载 TabMemory，确认扩展版本为 **0.2.0**，并按 Chrome 提示接受新增的调试权限。
+v0.5.0 支持对普通 HTTP 或 HTTPS 页面做一次诊断。首次使用时启动新版桌面应用，在目标 Chrome 配置的 `chrome://extensions/` 重新加载 TabMemory，确认扩展版本为 **0.2.0**，并按 Chrome 提示接受新增的调试权限。
 
 1. 点击精灵球，再点击目标**标签页的标题**，展开趋势。在下方「内存与资源」点「采样」。详情顶部和底部都有「收起详情」，点击后回到对应标签页。仅有关联共享进程的页面也可从「暂无单独读数」打开自己的条目。
 2. 等待本次采样。Chrome 会在采样期间短暂显示调试提示条，结束后扩展断开调试连接。如果该页已在 DevTools 或其他调试器中打开，先结束该调试会话，再点「重新采样」。
@@ -110,7 +114,7 @@ macOS 的口径是 physical footprint，Windows 是 Private Bytes，Linux 是 RS
 
 ## 升级
 
-退出当前应用，安装新构建并从最终安装位置打开。应用会同步随包扩展并刷新 Chrome 本机通信注册。如果本次更新包含扩展变更，在各 Chrome 配置的 `chrome://extensions/` 中点扩展的重新加载按钮。
+从 [GitHub Releases](https://github.com/wuyouMaster/TabMemory/releases/latest) 下载适合本机的安装包，退出当前应用，安装后从最终安装位置打开。应用会同步随包扩展并刷新 Chrome 本机通信注册。如果本次更新包含扩展变更，在各 Chrome 配置的 `chrome://extensions/` 中点扩展的重新加载按钮。
 
 应用版本与扩展版本独立维护，不要求版本号一致。透明度、排序和增长阈值保留；趋势仅在运行内存中保存，重启后重新累计。
 

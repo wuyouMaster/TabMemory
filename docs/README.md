@@ -21,7 +21,7 @@
 
 建议阅读顺序：**架构与隐私 → 开发与维护 → 按需查阅界面与动效**。
 
-[v0.5.0 发行说明](releases/v0.5.0.md)介绍单页内存与资源诊断、中性轻透面板，以及扩展升级所需的调试权限。已公开版本及安装包见 [GitHub Releases](https://github.com/wuyouMaster/TabMemory/releases)，上一版变更见 [v0.4.14 发行说明](releases/v0.4.14.md)。
+v0.5.0 提供五个安装包、SHA-256 校验值和构建来源记录。[下载 v0.5.0](https://github.com/wuyouMaster/TabMemory/releases/tag/v0.5.0) · [v0.5.0 发行说明](releases/v0.5.0.md) · [v0.4.14 发行说明](releases/v0.4.14.md)
 
 ## 文档维护约定
 
